@@ -1,45 +1,28 @@
 # Configuration
 
-Only infrastructure and secrets come from environment variables. Everything else (sources, sections, prompts, LLM providers, schedules, limits, branding, sign-in rules) is configured at runtime in the admin panel and stored in the database.
+Connections and secrets come from environment variables, read at startup. Everything else is set in the admin panel.
 
-## Environment variables
-
-| Variable | Required | Kubernetes | Description |
+| Variable | Required | Helm chart | Description |
 |---|---|---|---|
-| `DATABASE_URL` | yes | `secrets.env` | PostgreSQL connection URL |
-| `BASE_URL` | yes | `config.env` | Public URL of the portal, e.g. `https://news.example.com` |
-| `SECRETS_KEY` | yes | `secrets.env` | 32 random bytes, base64 (`openssl rand -base64 32`). An AES-256 key that encrypts the LLM API keys saved in the database and the short-lived SSO login cookie |
-| `SLACK_BOT_TOKEN` | no | `secrets.env` | Slack bot token (`xoxb-…`, scope `chat:write`) for the alerts |
-| `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID` | no | `config.env` | SSO through OpenID Connect: the identity provider's issuer URL (with Keycloak, the realm URL) and the app's client ID. The client's redirect URI is `<BASE_URL>/auth/callback` |
-| `OIDC_CLIENT_SECRET` | no | `secrets.env` | The client's secret. Set all three `OIDC_*` variables or none |
-| `LOG_LEVEL` | no | `config.env` | `debug`, `info` (default), `warn`, or `error` |
-| `HTTP_ADDR` | no | (leave unset) | Listen address (default `:8080`) |
-| `MASTER_PASSWORD_FILE` | no | (leave unset) | Where the bootstrap writes the master password (default `/tmp/thehackerdispatch/master-password`) |
-
-The "Kubernetes" column says which overlay file holds the variable; see [Deployment](deployment.md#kubernetes).
+| `DATABASE_URL` | yes | Secret | PostgreSQL connection URL |
+| `BASE_URL` | yes | `baseUrl` | Public URL, e.g. `https://news.example.com` |
+| `SECRETS_KEY` | yes | Secret | Encrypts the LLM API keys. Generate it with `openssl rand -base64 32` |
+| `SLACK_BOT_TOKEN` | no | Secret | Slack bot token with the `chat:write` scope, for alerts |
+| `OIDC_ISSUER_URL` | no | `oidc.issuerUrl` | Identity provider's issuer URL (with Keycloak, the realm URL) |
+| `OIDC_CLIENT_ID` | no | `oidc.clientId` | OIDC client ID |
+| `OIDC_CLIENT_SECRET` | no | Secret | OIDC client secret |
+| `LOG_LEVEL` | no | `logLevel` | `debug`, `info` (default), `warn`, or `error` |
+| `HTTP_ADDR` | no | | Listen address (default `:8080`) |
+| `MASTER_PASSWORD_FILE` | no | | Default `/tmp/thehackerdispatch/master-password` |
 
 ## `SECRETS_KEY`
 
-Keep a copy somewhere safe. If it changes, the LLM API keys saved in the panel can't be decrypted and must be entered again.
+Keep a copy and don't change it. With a different key, the saved LLM API keys can't be decrypted: curation and writing fail until they are entered again in the panel.
 
-## Optional dependencies
+## SSO
 
-| Dependency | Without it |
-|---|---|
-| LLM provider | Ingestion runs; curation and publishing pause, with a notice in the panel |
-| Slack (`SLACK_BOT_TOKEN`) | No alerts; the portal works normally |
-| Identity provider (`OIDC_*`) | Local accounts only |
+Any OpenID Connect provider should work; it is tested with Keycloak. Set the three `OIDC_*` variables together, or none to use only local accounts.
 
-## Runtime settings (admin panel)
-
-| Setting | Options or default |
-|---|---|
-| Poll interval | 30 min, 1h, 2h, 3h, 5h, or 8h |
-| Content lifetime (TTL) | 1, 7, 15, 30, or 90 days, or forever |
-| Daily cap | 10 posts |
-| Minimum gap between posts | 30 min |
-| Minimum score | 40 |
-| Allowed email domains | none (required before anyone but the master can sign in) |
-| Session lifetime | 12h |
-| Failed logins before a wait / wait time | 5 / 15 min |
-| Branding | display name (default "The Hacker Dispatch"), primary color, link colors per theme |
+- The client must be confidential, with the redirect URI `<BASE_URL>/auth/callback`.
+- Users need a verified email (`email_verified: true`) in a domain allowed in **admin panel → settings**.
+- Accounts are created on the first login. Each account uses either SSO or a local password, never both.

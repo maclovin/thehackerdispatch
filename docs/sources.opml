@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Feed catalog for The Hacker Dispatch: a short list of high-signal security feeds, RSS and Atom
-  only, every URL checked on 2026-10-19. Import it in the admin panel (sources -> Import OPML).
-  Every feed sits under "Security", so it goes to that section; the groups inside are only for
-  reading. Primary sources (advisories, CERTs, research teams) come first, news last.
--->
+<!-- Import it in the admin panel: sources -> Import OPML. -->
 <opml version="2.0">
   <head><title>The Hacker Dispatch feed catalog</title></head>
   <body>

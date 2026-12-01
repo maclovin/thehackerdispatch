@@ -1,0 +1,50 @@
+# Required, e.g. https://news.example.com
+baseUrl: ""
+
+# Required. Secret with DATABASE_URL and SECRETS_KEY and, optionally, SLACK_BOT_TOKEN and
+# OIDC_CLIENT_SECRET.
+existingSecret: ""
+
+logLevel: info
+
+# Also needs OIDC_CLIENT_SECRET in the Secret.
+oidc:
+  issuerUrl: ""
+  clientId: ""
+
+# Needs https://github.com/stakater/Reloader
+reloader:
+  enabled: false
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/maclovin/thehackerdispatch
+  # Defaults to the chart's appVersion
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # Empty disables TLS
+  tlsSecretName: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+extraEnv: []
+extraVolumes: []
+extraVolumeMounts: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,5 +1,3 @@
-# Local development: `docker compose up --build`, then open http://localhost:8080.
-# Read the master password with: docker compose exec app /thehackerdispatch master-password
 services:
   db:
     image: postgres:18-alpine
@@ -18,17 +16,14 @@ services:
       retries: 30
 
   app:
-    build:
-      context: .
-      args:
-        VERSION: dev
+    build: .
     depends_on:
       db:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://thehacker:dispatch@db:5432/thehackerdispatch?sslmode=disable
       BASE_URL: http://localhost:8080
-      # Development-only key. Generate a real one with: openssl rand -base64 32
+      # Development only.
       SECRETS_KEY: ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=
       LOG_LEVEL: debug
     ports:

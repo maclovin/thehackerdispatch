@@ -30,26 +30,27 @@ docker compose exec app /thehackerdispatch master-password
 
 Then follow [Getting started](docs/getting-started.md) to set the allowed email domains, add sources, and connect an LLM provider.
 
-## Documentation
+## Kubernetes
 
-Everything is in [`docs/`](docs/README.md):
-
-- [Getting started](docs/getting-started.md): first-time setup in the admin panel
-- [Configuration](docs/configuration.md): environment variables
-- [Deployment](docs/deployment.md): container image, Kubernetes, operations
-- [Development](docs/development.md): running locally, tests, code conventions
-- [Architecture](docs/architecture.md): how the system is designed
-
-## Development
-
-Needs Go 1.27 and Docker (or Podman) for PostgreSQL.
+Install with the Helm chart, published with every release. It needs Kubernetes 1.30+, a PostgreSQL 16+ database, and a Secret with `DATABASE_URL` and `SECRETS_KEY`:
 
 ```sh
-make db      # start only PostgreSQL
-make run     # run the app with Go
-make test    # all tests; database tests are skipped without `make db`
-make lint    # gofmt, go vet, golangci-lint (if installed)
-make help    # all targets
+helm install thehackerdispatch oci://ghcr.io/maclovin/charts/thehackerdispatch \
+  --version <version> --namespace thehackerdispatch \
+  --set baseUrl=https://news.example.com \
+  --set existingSecret=thehackerdispatch-secrets
 ```
 
-See [Development](docs/development.md) for details.
+See [Deployment](docs/deployment.md#kubernetes) for the full steps, upgrades, and external secret managers.
+
+## Documentation
+
+- [Getting started](docs/getting-started.md): first-time setup in the admin panel
+- [Configuration](docs/configuration.md): environment variables and SSO
+- [Deployment](docs/deployment.md): Kubernetes, secrets, operations
+- [Development](docs/development.md): running locally, tests, code, releases
+- [Architecture](docs/architecture.md): how it works, security
+
+## License
+
+[BSD 2-Clause](LICENSE)

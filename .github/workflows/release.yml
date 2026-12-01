@@ -8,47 +8,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/thehackerdispatch
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - name: The tag is a version
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
-          if [[ ! "$TAG" =~ $semver ]]; then
-            echo "::error::$TAG is not a version tag (expected vX.Y.Z or vX.Y.Z-suffix)."
-            exit 1
-          fi
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: The version isn't published yet
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          if docker buildx imagetools inspect "$IMAGE:${TAG#v}" >/dev/null 2>&1; then
-            echo "::error::$IMAGE:${TAG#v} is already published. Versions are never overwritten: create a new tag."
-            exit 1
-          fi
-
   test:
-    needs: check
     uses: ./.github/workflows/ci.yml
 
   image:
@@ -66,11 +30,17 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ github.token }}
 
-      - name: Tags
+      - name: Never overwrite a published version
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:${GITHUB_REF_NAME#v}" >/dev/null 2>&1; then
+            echo "::error::$IMAGE:${GITHUB_REF_NAME#v} already exists. Create a new tag."
+            exit 1
+          fi
+
+      - uses: docker/metadata-action@v5
         id: meta
-        uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
           tags: |
@@ -87,49 +57,28 @@ jobs:
           build-args: |
             VERSION=${{ steps.meta.outputs.version }}
             COMMIT=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
-  github-release:
+  release:
     needs: image
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Add the image to the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          image_line="Container image: \`$IMAGE:${TAG#v}\`"
-          prerelease=false
-          [[ "$TAG" == *-* ]] && prerelease=true
+      - uses: actions/checkout@v5
 
-          if body=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null); then
-            if [[ "$body" != *"$image_line"* ]]; then
-              printf '%s\n\n%s\n' "$image_line" "$body" > notes.md
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
-            fi
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease="$prerelease" --draft=false
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-              --title "$TAG" --prerelease="$prerelease" --notes "$image_line"
-          fi
-
-  unpublish:
-    needs: [check, test, image, github-release]
-    if: failure()
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Turn the release back into a draft
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Push the Helm chart
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=true
-            echo "::warning::The release workflow failed ($RUN_URL); $TAG is back to draft. Fix the problem and create a new tag."
-          fi
+          version="${GITHUB_REF_NAME#v}"
+          echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm package charts/thehackerdispatch --version "$version" --app-version "$version"
+          helm push "thehackerdispatch-$version.tgz" "oci://ghcr.io/$GITHUB_REPOSITORY_OWNER/charts"
+
+      # It may already exist, if it was created along with the tag.
+      - name: Create the GitHub release
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+              --prerelease=${{ contains(github.ref_name, '-') }}

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "thehackerdispatch.fullname" . }}
+  labels:
+    {{- include "thehackerdispatch.labels" . | nindent 4 }}
+data:
+  BASE_URL: {{ required "baseUrl is required" .Values.baseUrl | quote }}
+  LOG_LEVEL: {{ .Values.logLevel | quote }}
+  OIDC_ISSUER_URL: {{ .Values.oidc.issuerUrl | quote }}
+  OIDC_CLIENT_ID: {{ .Values.oidc.clientId | quote }}

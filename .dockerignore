@@ -1,5 +1,5 @@
 bin/
-deploy/
+charts/
 compose.yaml
 *.md
 docs/

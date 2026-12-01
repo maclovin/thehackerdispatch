@@ -1,7 +1,7 @@
 On a new installation, wait for the pod to be ready, read the master password, and sign in
 as "admin" at {{ .Values.baseUrl }}:
 
-  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "thehackerdispatch.fullname" . }} -- /thehackerdispatch master-password
+  kubectl -n {{ .Release.Namespace }} exec deployment/{{ include "thehackerdispatch.fullname" . }} -- /thehackerdispatch master-password
 {{- if gt (int .Values.replicaCount) 1 }}
 
 Only the pod that created the account has the password. If this one doesn't, try the others.

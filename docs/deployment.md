@@ -1,6 +1,6 @@
 # Deployment
 
-You need PostgreSQL 16+ and Kubernetes 1.30+. The container image and the Helm chart are published to GHCR under the same version. See the [releases](https://github.com/maclovin/thehackerdispatch/releases).
+You need PostgreSQL 16+ and Kubernetes 1.30+. The container image and the Helm chart are published to GHCR under the same version. The chart is available since [0.3.0](https://github.com/maclovin/thehackerdispatch/releases).
 
 ## Kubernetes
 
@@ -59,7 +59,7 @@ spec:
         key: thehackerdispatch
 ```
 
-To apply changes automatically, install [Reloader](https://github.com/stakater/Reloader) and set `reloader.enabled: true`. The old pod keeps serving until the new one is ready, so a resync causes no downtime, even if a bad value keeps the new pod from starting.
+The app only reads the Secret when it starts. To restart it automatically after a change, install [Reloader](https://github.com/stakater/Reloader) and set `reloader.enabled: true`. The old pod keeps serving until the new one is ready, so a resync causes no downtime, even if a bad value keeps the new pod from starting. Don't rotate [`SECRETS_KEY`](configuration.md#secrets_key).
 
 ## Operations
 
@@ -69,15 +69,17 @@ To apply changes automatically, install [Reloader](https://github.com/stakater/R
 
 ## Lost master password
 
-The password file is deleted on the first login and lost when the pod or container is recreated. To get a new password, delete the master account in the database:
+If there is another admin, they can reset it in **users**. Otherwise, delete the master account in the database:
 
 ```sql
 DELETE FROM users WHERE is_master;
 ```
 
-Then restart the app and read the new password, as in [Getting started](getting-started.md):
+With Docker Compose, run it with `docker compose exec db psql -U thehacker -d thehackerdispatch -c 'DELETE FROM users WHERE is_master'`.
+
+Then restart the app, which creates the account again, and read the new password as in [Getting started](getting-started.md):
 
 ```sh
-kubectl -n thehackerdispatch rollout restart deploy/thehackerdispatch    # Kubernetes
+kubectl -n thehackerdispatch rollout restart deployment/thehackerdispatch    # Kubernetes
 docker compose restart app                                               # Docker Compose
 ```

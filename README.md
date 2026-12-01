@@ -10,13 +10,13 @@ Your internal hub for external news, advisories, and key publications.
 - **Fresh by design.** Every post, thread, and vote is deleted after a configurable time.
 - **Slack alerts** per section, with updates as thread replies.
 - **Any LLM provider:** Anthropic, OpenAI, or any OpenAI-compatible API (Gemini included), with fallbacks.
-- **Sign-in** with SSO through OpenID Connect (tested with Keycloak), or local accounts restricted to company email domains.
+- **Sign-in** with SSO through OpenID Connect (tested with Keycloak) or local accounts, both limited to company email domains.
 - **White-label:** display name and colors, light and dark themes.
 - **Simple to run:** one Go binary and one PostgreSQL database. No queue, no cache, no extra services.
 
 ## Quick start
 
-Requirements: Docker (or Podman) and `make`.
+Requirements: `make` and Docker. With Podman, run `make up CONTAINER_TOOL=podman` and use `podman` in the commands below.
 
 ```sh
 make up    # PostgreSQL + the app at http://localhost:8080
@@ -32,7 +32,7 @@ Then follow [Getting started](docs/getting-started.md) to set the allowed email 
 
 ## Deploy with Helm
 
-A ready-to-use [Helm chart](charts/thehackerdispatch) is published with every release. It needs Kubernetes 1.30+, a PostgreSQL 16+ database, and a Secret with `DATABASE_URL` and `SECRETS_KEY`:
+A ready-to-use [Helm chart](charts/thehackerdispatch) is published with every release since 0.3.0. It needs Kubernetes 1.30+, a PostgreSQL 16+ database, and a Secret with `DATABASE_URL` and `SECRETS_KEY`:
 
 ```sh
 helm install thehackerdispatch oci://ghcr.io/maclovin/charts/thehackerdispatch \

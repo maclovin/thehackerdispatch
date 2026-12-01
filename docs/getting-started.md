@@ -1,25 +1,27 @@
 # Getting started
 
-After installing, set up the app in the admin panel:
+Install the app with [Docker Compose](../README.md#quick-start) or [Helm](deployment.md), then:
 
-1. **Sign in** as `admin` with the master password. Save it: the file is deleted on the first login. If you lose it, see [Lost master password](deployment.md#lost-master-password).
+1. **Sign in.** Read the master password and enter `admin` in the email field. Save the password: the file is deleted on the first login. If you lose it, see [Lost master password](deployment.md#lost-master-password).
 
    ```sh
    # Docker Compose
    docker compose exec app /thehackerdispatch master-password
 
    # Kubernetes
-   kubectl -n thehackerdispatch exec deploy/thehackerdispatch -- /thehackerdispatch master-password
+   kubectl -n thehackerdispatch exec deployment/thehackerdispatch -- /thehackerdispatch master-password
    ```
 
-2. **Settings:** set the company email domains. Until then, only `admin` can sign in. Here you also set how often feeds are read, how long content lives, and how many posts go out per day.
+Then go through these pages of the admin panel, in this order:
 
-3. **Sources:** add RSS/Atom feeds, or import [`sources.opml`](sources.opml), a catalog of 39 security feeds.
+2. **settings:** set the company email domains. Until then, only `admin` can sign in. Also review how often sources are checked, when content expires, the daily limits, and the name and colors.
+3. **sections:** keep, rename, or add sections. Each one can have its own prompt.
+4. **prompt:** write the global prompt: who reads the board, what matters, what is critical, and how to write.
+5. **channels** (optional): add Slack channels, then choose one on each section's page. This needs [`SLACK_BOT_TOKEN`](configuration.md), and the Slack app must be invited to each channel.
+6. **sources:** add RSS/Atom feeds, or import [`sources.opml`](sources.opml), a catalog of 39 security feeds.
+7. **llm:** add a provider and a model, press **test**, and choose the primary model for curation. Curation is paused until you do. Writing uses the same models unless you choose others.
+8. **users:** with [SSO](configuration.md#sso), people just sign in. Otherwise, add an account for each person and send them the temporary password. It is shown only once and expires in 72 hours.
 
-4. **Sections and prompt:** adjust the sections and write the global prompt: who reads the board, what matters, and how to write. Each section can have its own prompt too.
+To start right away, press **Fetch all now** in **sources**. The first story can still take a few hours, because stories are spread over the day. Only critical ones go out immediately.
 
-5. **LLM:** add a provider and a model, press "test", and choose the curation model. Curation stays paused until you do. For Gemini, use the type `openai-compatible` with the base URL `https://generativelanguage.googleapis.com/v1beta/openai/`.
-
-6. **Channels** (optional): add Slack channels and choose one for each section. This needs `SLACK_BOT_TOKEN`, and the Slack app must be invited to each channel.
-
-Once it's running, **decisions** shows what the LLM decided for each item and why. Use it to improve the prompts.
+Meanwhile, **decisions** shows what the LLM decided about each item and why. Use it to improve the prompts.

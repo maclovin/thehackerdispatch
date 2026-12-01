@@ -30,9 +30,9 @@ docker compose exec app /thehackerdispatch master-password
 
 Then follow [Getting started](docs/getting-started.md) to set the allowed email domains, add sources, and connect an LLM provider.
 
-## Kubernetes
+## Deploy with Helm
 
-Install with the Helm chart, published with every release. It needs Kubernetes 1.30+, a PostgreSQL 16+ database, and a Secret with `DATABASE_URL` and `SECRETS_KEY`:
+A ready-to-use [Helm chart](charts/thehackerdispatch) is published with every release. It needs Kubernetes 1.30+, a PostgreSQL 16+ database, and a Secret with `DATABASE_URL` and `SECRETS_KEY`:
 
 ```sh
 helm install thehackerdispatch oci://ghcr.io/maclovin/charts/thehackerdispatch \

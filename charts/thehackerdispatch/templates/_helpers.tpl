@@ -26,3 +26,17 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | 
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
+
+{{- define "thehackerdispatch.postgresql" -}}
+{{- printf "%s-postgresql" (include "thehackerdispatch.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "thehackerdispatch.secrets" -}}
+{{- $secrets := list (required "existingSecret is required" .Values.existingSecret) }}
+{{- if .Values.postgresql.enabled }}
+{{- $secrets = append $secrets (required "postgresql.existingSecret is required" .Values.postgresql.existingSecret) }}
+{{- else }}
+{{- $secrets = append $secrets (default .Values.existingSecret .Values.database.existingSecret) }}
+{{- end }}
+{{- $secrets | uniq | join "," }}
+{{- end }}

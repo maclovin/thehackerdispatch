@@ -32,7 +32,7 @@ Then follow [Getting started](docs/getting-started.md) to set the allowed email 
 
 ## Deploy with Helm
 
-A ready-to-use [Helm chart](charts/thehackerdispatch) is published with every release since 0.3.0. It needs Kubernetes 1.30+, a PostgreSQL 16+ database, and a Secret with `DATABASE_URL` and `SECRETS_KEY`:
+A ready-to-use [Helm chart](charts/thehackerdispatch) is published with every release since 0.3.0. It needs Kubernetes 1.30+ and reads every credential from Secrets you manage. It connects to your PostgreSQL 16+, managed or run by an operator, or runs one in the same namespace. With `DATABASE_URL` and `SECRETS_KEY` in one Secret:
 
 ```sh
 helm install thehackerdispatch oci://ghcr.io/maclovin/charts/thehackerdispatch \
@@ -41,7 +41,7 @@ helm install thehackerdispatch oci://ghcr.io/maclovin/charts/thehackerdispatch \
   --set existingSecret=thehackerdispatch-secrets
 ```
 
-See [Deployment](docs/deployment.md#kubernetes) for the full steps, upgrades, and external secret managers.
+See [Deployment](docs/deployment.md#kubernetes) for the full steps, the database options, and external secret managers.
 
 ## Documentation
 

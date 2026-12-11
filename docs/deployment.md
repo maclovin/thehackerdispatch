@@ -1,32 +1,36 @@
 # Deployment
 
-You need PostgreSQL 16+ and Kubernetes 1.30+. The container image and the Helm chart are published to GHCR under the same version. The chart is available since [0.3.0](https://github.com/maclovin/thehackerdispatch/releases).
+You need Kubernetes 1.30+. The container image and the Helm chart are published to GHCR under the same version. The chart is available since [0.3.0](https://github.com/maclovin/thehackerdispatch/releases).
 
 ## Kubernetes
 
-1. Create the Secret, or let an [external secret manager](#external-secret-managers) create it:
+1. Create the app's Secret, or let an [external secret manager](#external-secret-managers) create it:
 
    ```sh
    kubectl create namespace thehackerdispatch
    kubectl -n thehackerdispatch create secret generic thehackerdispatch-secrets \
-     --from-literal=DATABASE_URL='postgres://user:password@host:5432/thehackerdispatch?sslmode=require' \
      --from-literal=SECRETS_KEY="$(openssl rand -base64 32)"
    ```
 
    Keep a copy of [`SECRETS_KEY`](configuration.md#secrets_key). Slack and SSO need more keys: see [Configuration](configuration.md).
 
-2. Write a `values.yaml` (all options are in the chart's [`values.yaml`](../charts/thehackerdispatch/values.yaml)):
+2. Choose the [database](#database).
+
+3. Write a `values.yaml` (all options are in the chart's [`values.yaml`](../charts/thehackerdispatch/values.yaml)):
 
    ```yaml
    baseUrl: https://news.example.com
    existingSecret: thehackerdispatch-secrets
+   database:
+     existingSecret: mydb-app
+     key: uri
    ingress:
      enabled: true
      className: nginx
      tlsSecretName: thehackerdispatch-tls
    ```
 
-3. Install, replacing `<version>` with a release (without the `v`):
+4. Install, replacing `<version>` with a release (without the `v`):
 
    ```sh
    helm install thehackerdispatch oci://ghcr.io/maclovin/charts/thehackerdispatch \
@@ -37,9 +41,32 @@ Then continue with [Getting started](getting-started.md).
 
 To upgrade, run the same command with `helm upgrade` and the new version. Migrations run at startup, and `helm rollback` doesn't undo them.
 
+## Database
+
+The database options need version 0.4.0 or later. Before that, the app reads `DATABASE_URL` from `existingSecret`.
+
+**Your own PostgreSQL 16+**, managed or run by an operator: point `database.existingSecret` and `database.key` at the Secret and key that hold its connection URL. With [CloudNativePG](https://cloudnative-pg.io), that's the cluster's `<cluster>-app` Secret and the key `uri`. Without `database.existingSecret`, the app reads `DATABASE_URL` from `existingSecret`.
+
+**A PostgreSQL run by the chart**, in the same namespace, for trying the app and small installs. Create a Secret with its password:
+
+```sh
+kubectl -n thehackerdispatch create secret generic thehackerdispatch-db \
+  --from-literal=password="$(openssl rand -base64 24)"
+```
+
+Then set it in `values.yaml`, instead of `database`:
+
+```yaml
+postgresql:
+  enabled: true
+  existingSecret: thehackerdispatch-db
+```
+
+The data lives in an 8 GiB volume (`postgresql.storage`), which `helm uninstall` keeps. Backups and PostgreSQL version upgrades are up to you. The password is only set when the database is created: to change it later, run `ALTER USER thehacker PASSWORD '...'` in the database, then update the Secret.
+
 ## External secret managers
 
-Any tool that writes a Kubernetes Secret works, such as [External Secrets Operator](https://external-secrets.io) with OpenBao or Vault:
+Every credential, the database's included, comes from a Kubernetes Secret, so any tool that writes Secrets works, such as [External Secrets Operator](https://external-secrets.io) with OpenBao or Vault:
 
 ```yaml
 apiVersion: external-secrets.io/v1
@@ -59,7 +86,7 @@ spec:
         key: thehackerdispatch
 ```
 
-The app only reads the Secret when it starts. To restart it automatically after a change, install [Reloader](https://github.com/stakater/Reloader) and set `reloader.enabled: true`. The old pod keeps serving until the new one is ready, so a resync causes no downtime, even if a bad value keeps the new pod from starting. Don't rotate [`SECRETS_KEY`](configuration.md#secrets_key).
+The app only reads its Secrets when it starts. To restart it automatically after a change, install [Reloader](https://github.com/stakater/Reloader) and set `reloader.enabled: true`: it watches every Secret the app reads. The old pod keeps serving until the new one is ready, so a resync causes no downtime, even if a bad value keeps the new pod from starting. Don't rotate [`SECRETS_KEY`](configuration.md#secrets_key).
 
 ## Operations
 

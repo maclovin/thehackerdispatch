@@ -4,7 +4,7 @@ Connections and secrets come from environment variables, read at startup. Everyt
 
 | Variable | Required | Helm chart | Description |
 |---|---|---|---|
-| `DATABASE_URL` | yes | Secret | PostgreSQL connection URL |
+| `DATABASE_URL` | yes | [`database` or `postgresql`](deployment.md#database) | PostgreSQL connection URL |
 | `BASE_URL` | yes | `baseUrl` | Public URL, e.g. `https://news.example.com` |
 | `SECRETS_KEY` | yes | Secret | Encrypts the LLM API keys and the temporary SSO sign-in cookie. Generate it with `openssl rand -base64 32` |
 | `SLACK_BOT_TOKEN` | no | Secret | Slack bot token with the `chat:write` scope, for alerts |

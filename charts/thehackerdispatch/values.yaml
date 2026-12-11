@@ -1,9 +1,25 @@
 # Required, e.g. https://news.example.com
 baseUrl: ""
 
-# Required. Secret with DATABASE_URL and SECRETS_KEY and, optionally, SLACK_BOT_TOKEN and
-# OIDC_CLIENT_SECRET.
+# Required. Secret with SECRETS_KEY and, optionally, SLACK_BOT_TOKEN and OIDC_CLIENT_SECRET.
 existingSecret: ""
+
+# External PostgreSQL 16+, used when postgresql.enabled is false.
+database:
+  # Secret with the connection URL, e.g. a CloudNativePG cluster's <cluster>-app Secret with
+  # the key "uri". Defaults to existingSecret.
+  existingSecret: ""
+  key: DATABASE_URL
+
+# PostgreSQL in the same namespace, for trying the app and small installs.
+postgresql:
+  enabled: false
+  # Required when enabled. Secret with the database password.
+  existingSecret: ""
+  key: password
+  # Runs as UID 70, the postgres user of the Alpine images.
+  image: postgres:18-alpine
+  storage: 8Gi
 
 logLevel: info
 

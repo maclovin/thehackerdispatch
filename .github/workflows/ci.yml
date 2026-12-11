@@ -60,3 +60,7 @@ jobs:
       - run: >-
           helm lint --strict charts/thehackerdispatch
           --set baseUrl=https://news.example.com,existingSecret=example,ingress.enabled=true
+
+      - run: >-
+          helm lint --strict charts/thehackerdispatch
+          --set baseUrl=https://news.example.com,existingSecret=example,postgresql.enabled=true,postgresql.existingSecret=example

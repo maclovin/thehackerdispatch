@@ -1,44 +1,48 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
-<h1>Sections</h1>
 {{with .Content -}}
-<table class="admin">
-  <thead>
-    <tr><th>Name</th><th>Slug</th><th>Sources</th><th>Stories</th><th>Prompt</th><th>Slack</th><th>Order</th></tr>
-  </thead>
-  <tbody>
-    {{$last := len .Sections}}
-    {{range $i, $sec := .Sections -}}
-    <tr>
-      <td><a href="/admin/sections/{{.ID}}">{{.Name}}</a></td>
-      <td><code>{{.Slug}}</code></td>
-      <td>{{.Sources}}</td>
-      <td>{{.Stories}}</td>
-      <td>{{if .HasPrompt}}version {{.PromptVersion}}{{else}}<span class="meta">global only</span>{{end}}</td>
-      <td>{{with .ChannelName}}{{.}}{{else}}<span class="meta">none</span>{{end}}</td>
-      <td>
-        <form class="inline" method="post" action="/admin/sections/{{.ID}}/move">
-          <button class="link" type="submit" name="dir" value="up"{{if eq $i 0}} disabled{{end}}>up</button>
-          <button class="link" type="submit" name="dir" value="down"{{if eq (add $i 1) $last}} disabled{{end}}>down</button>
-        </form>
-      </td>
-    </tr>
-    {{- end}}
-  </tbody>
-</table>
+<div class="op-rack">
+  <section class="op-panel op-col-lg-8 op-mt-1">
+    <h1 class="op-panel__header">Sections<span class="op-panel__tag">{{len .Sections}} on the board</span></h1>
+    <div class="op-scroll op-mt-1">
+      <table class="op-table">
+        <thead>
+          <tr><th>Name</th><th>Slug</th><th class="num">Sources</th><th class="num">Stories</th><th>Prompt</th><th>Slack</th><th class="actions">Order</th></tr>
+        </thead>
+        <tbody>
+          {{$last := len .Sections}}
+          {{range $i, $sec := .Sections -}}
+          <tr>
+            <td><a href="/admin/sections/{{.ID}}">{{.Name}}</a></td>
+            <td><code>{{.Slug}}</code></td>
+            <td class="num">{{.Sources}}</td>
+            <td class="num">{{.Stories}}</td>
+            <td>{{if .HasPrompt}}version {{.PromptVersion}}{{else}}<span class="op-hint">global only</span>{{end}}</td>
+            <td>{{with .ChannelName}}{{.}}{{else}}<span class="op-hint">none</span>{{end}}</td>
+            <td class="actions">
+              <form class="op-inline" method="post" action="/admin/sections/{{.ID}}/move">
+                <button type="submit" name="dir" value="up"{{if eq $i 0}} disabled{{end}}>Move up</button>
+                <button type="submit" name="dir" value="down"{{if eq (add $i 1) $last}} disabled{{end}}>Move down</button>
+              </form>
+            </td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<h2>Add a section</h2>
-{{with .Errors}}<ul class="error" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-<form class="stacked" method="post" action="/admin/sections">
-  <div class="row">
-    <label>Name <span class="meta">shown on the board</span>
-      <input type="text" name="name" value="{{.Input.Name}}" maxlength="40" required>
+  <form class="op-panel op-col-lg-4 op-mt-1" method="post" action="/admin/sections">
+    <h2 class="op-panel__header">Add a section</h2>
+    {{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+    <label class="op-mt-1">Name <span class="op-hint op-mt-half">Shown on the board.</span>
+      <input class="op-mt-half" type="text" name="name" value="{{.Input.Name}}" maxlength="40" required>
     </label>
-    <label>Slug <span class="meta">used in links; can't be changed later</span>
-      <input type="text" name="slug" value="{{.Input.Slug}}" maxlength="30" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="threat-intel" required>
+    <label class="op-mt-2">Slug <span class="op-hint op-mt-half">Used in links. It can't be changed later.</span>
+      <input class="op-value op-mt-half" type="text" name="slug" value="{{.Input.Slug}}" maxlength="30" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="threat-intel" required>
     </label>
-  </div>
-  <div class="buttons"><button class="primary" type="submit">Add section</button></div>
-</form>
+    <button class="op-btn--primary op-mt-1" type="submit">Add section</button>
+  </form>
+</div>
 {{- end}}
 {{- end}}

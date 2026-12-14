@@ -1,28 +1,33 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
 {{with .Content -}}
-<h1>Import sources</h1>
-{{with .Result -}}
-<p class="notice ok" role="status">{{len .Added}} added, {{len .Skipped}} already there, {{len .Invalid}} invalid.</p>
-{{with .Invalid}}<h2>Invalid</h2><ul class="plain">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-{{with .Added}}<h2>Added</h2><ul class="plain">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-{{with .Skipped}}<h2>Already there</h2><ul class="plain">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-<p><a href="/admin/sources">Back to sources</a></p>
-{{- else -}}
-<p>Upload an OPML file: the format every feed reader uses to export its subscriptions. The repository's <code>docs/sources.opml</code> is a ready-made catalog.</p>
-<p class="meta">A feed whose group in the file is named like a section (e.g. "Security") goes to that section; the rest go to the section picked below. Feeds whose URL is already a source are skipped.</p>
-{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-<form class="stacked" method="post" action="/admin/sources/import" enctype="multipart/form-data">
-  <label>OPML file <input type="file" name="opml" accept=".opml,.xml,text/xml,application/xml" required></label>
-  <label>Section for feeds outside a matching group
-    <select name="section_id" required>
-      {{$selected := .SectionID}}
-      {{range .Sections}}<option value="{{.ID}}"{{if eq .ID $selected}} selected{{end}}>{{.Name}}</option>{{end}}
-    </select>
-  </label>
-  <label class="check"><input type="checkbox" name="enabled"{{if .Enabled}} checked{{end}}> Enable the new sources right away</label>
-  <div class="buttons"><button class="primary" type="submit">Import</button></div>
-</form>
-{{- end}}
+<div class="op-rack">
+  {{with .Result -}}
+  <section class="op-panel op-col-lg-6 op-mt-1">
+    <h1 class="op-panel__header">Import sources</h1>
+    <p class="op-notice op-notice--ok op-mt-1" role="status">{{len .Added}} added, {{len .Skipped}} already there, {{len .Invalid}} invalid.</p>
+    {{with .Invalid}}<div class="op-mt-1"><h3>Invalid</h3><ul class="op-mt-1">{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+    {{with .Added}}<div class="op-mt-1"><h3>Added</h3><ul class="op-mt-1">{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+    {{with .Skipped}}<div class="op-mt-1"><h3>Already there</h3><ul class="op-mt-1">{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+    <a class="op-btn op-mt-1" href="/admin/sources">Back to sources</a>
+  </section>
+  {{- else -}}
+  <form class="op-panel op-col-lg-6 op-mt-1" method="post" action="/admin/sources/import" enctype="multipart/form-data">
+    <h1 class="op-panel__header">Import sources</h1>
+    {{with .Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}</p>{{end}}
+    <p class="op-mt-1">Upload an OPML file: the format every feed reader uses to export its subscriptions. The repository's <code>docs/sources.opml</code> is a ready-made catalog.</p>
+    <p class="op-hint op-mt-1">A feed whose group in the file is named like a section (e.g. "Security") goes to that section; the rest go to the section picked below. Feeds whose URL is already a source are skipped.</p>
+    <label class="op-mt-1">OPML file <input class="op-mt-half" type="file" name="opml" accept=".opml,.xml,text/xml,application/xml" required></label>
+    <label class="op-mt-2">Section <span class="op-hint op-mt-half">For feeds outside a matching group.</span>
+      <select class="op-mt-half" name="section_id" required>
+        {{$selected := .SectionID}}
+        {{range .Sections}}<option value="{{.ID}}"{{if eq .ID $selected}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </label>
+    <label class="op-check op-mt-2"><input type="checkbox" name="enabled"{{if .Enabled}} checked{{end}}> Enable the new sources right away</label>
+    <button class="op-btn--primary op-mt-1" type="submit">Import</button>
+  </form>
+  {{- end}}
+</div>
 {{- end}}
 {{- end}}

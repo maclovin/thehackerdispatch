@@ -7,26 +7,30 @@
   {{/* htmx would otherwise inject an inline <style>, which the CSP blocks. */ -}}
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <title>{{with .Title}}{{.}} | {{end}}{{.Brand.DisplayName}}</title>
+  <link rel="stylesheet" href="/static/op-ds.css">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/theme.css">
   <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
+  {{/* A page can define "body" to replace the frame. */ -}}
+  {{block "body" .}}
+  <div class="op-container page">
+    <header class="topbar op-mb-1">
       <a class="brand" href="/">{{.Brand.DisplayName}}</a>
       {{with .User -}}
       <nav>
         <a href="/account">{{if .Nickname}}{{.Nickname}}{{else}}account{{end}}</a>
         {{if .IsAdmin}}<a href="/admin">admin panel</a>{{end}}
-        <form class="inline" method="post" action="/logout"><button class="link" type="submit">logout</button></form>
+        <form class="op-inline" method="post" action="/logout"><button type="submit">logout</button></form>
       </nav>
       {{- end}}
     </header>
-    <main>
+    <main class="op-stack op-fill">
       {{template "content" .}}
     </main>
-    <footer class="footer">
+    <footer class="footer op-hint op-mt-1">
       {{if .TTLDays -}}
       Everything here (stories, threads and votes) disappears {{if eq .TTLDays 1}}1 day{{else}}{{.TTLDays}} days{{end}} after it's published. The board keeps starting fresh.
       {{- else -}}
@@ -34,6 +38,7 @@
       {{- end}}
     </footer>
   </div>
+  {{- end}}
 </body>
 </html>
 {{- end}}

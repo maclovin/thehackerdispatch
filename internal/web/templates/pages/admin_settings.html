@@ -1,75 +1,87 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
 {{with .Content -}}
-<h1>Settings</h1>
-{{if .Saved}}<p class="notice ok" role="status">Saved.</p>{{end}}
-{{with .Errors}}<ul class="error" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-<form class="stacked" method="post" action="/admin/settings">
-  <fieldset>
-    <legend>Sources</legend>
-    <label>Check the sources every
-      <select name="poll_interval_minutes">
-        {{$current := .Ingest.PollIntervalMinutes}}
-        {{range .PollIntervals}}<option value="{{.}}"{{if eq . $current}} selected{{end}}>{{if lt . 60}}{{.}} minutes{{else}}{{div . 60}} hour{{if gt . 60}}s{{end}}{{end}}</option>{{end}}
-      </select>
-    </label>
-  </fieldset>
+{{if .Saved}}<p class="op-notice op-notice--ok op-mt-1" role="status">Saved.</p>{{end}}
+{{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<form class="op-stack" method="post" action="/admin/settings">
+  <h1 class="op-sr-only">Settings</h1>
+  <div class="op-rack">
+    <fieldset class="op-panel op-col-lg-6 op-mt-1">
+      <legend>Sources</legend>
+      <label class="op-mt-1">Check interval
+        <select class="op-mt-half" name="poll_interval_minutes">
+          {{$current := .Ingest.PollIntervalMinutes}}
+          {{range .PollIntervals}}<option value="{{.}}"{{if eq . $current}} selected{{end}}>every {{if lt . 60}}{{.}} minutes{{else}}{{div . 60}} hour{{if gt . 60}}s{{end}}{{end}}</option>{{end}}
+        </select>
+        <span class="op-hint op-mt-half">How often every source is checked for new items.</span>
+      </label>
+    </fieldset>
 
-  <fieldset>
-    <legend>Content</legend>
-    <label>Everything expires after
-      <select name="ttl_days">
-        {{$ttl := .Content.TTLDays}}
-        {{range .TTLDays}}<option value="{{.}}"{{if eq . $ttl}} selected{{end}}>{{if eq . 0}}never (forever){{else if eq . 1}}1 day{{else}}{{.}} days{{end}}</option>{{end}}
-      </select>
-      <span class="meta">Applies to what's already published too: shortening it deletes older stories right away.</span>
-    </label>
-    <div class="row">
-      <label>Stories per day, at most
-        <input type="number" name="daily_cap" min="1" max="100" value="{{.Content.DailyCap}}">
+    <fieldset class="op-panel op-col-lg-6 op-mt-1">
+      <legend>Content</legend>
+      <p class="op-hint op-mt-1">Stories are spread over the day, best first. A story waits when better ones are likely to come; whatever is still queued when the day ends is dropped. Critical stories go out right away and count toward the daily cap.</p>
+      <div class="op-grid">
+        <label class="op-col-4 op-mt-1">Daily cap
+          <input class="op-mt-half" type="number" name="daily_cap" min="1" max="100" value="{{.Content.DailyCap}}">
+          <span class="op-hint op-mt-half">Stories per day, at most.</span>
+        </label>
+        <label class="op-col-4 op-mt-1">Minimum score
+          <input class="op-mt-half" type="number" name="min_score" min="0" max="100" value="{{.Content.MinScore}}">
+          <span class="op-hint op-mt-half">0–100.</span>
+        </label>
+        <label class="op-col-4 op-mt-1">Gap
+          <input class="op-mt-half" type="number" name="min_gap_minutes" min="0" max="720" value="{{.Content.MinGapMinutes}}">
+          <span class="op-hint op-mt-half">Minutes between stories, at least.</span>
+        </label>
+        <label class="op-col-12 op-mt-2">Expiry
+          <select class="op-mt-half" name="ttl_days">
+            {{$ttl := .Content.TTLDays}}
+            {{range .TTLDays}}<option value="{{.}}"{{if eq . $ttl}} selected{{end}}>{{if eq . 0}}never (forever){{else if eq . 1}}1 day{{else}}{{.}} days{{end}}</option>{{end}}
+          </select>
+          <span class="op-hint op-mt-half">Everything expires after this. It applies to what's already published too: shortening it deletes older stories right away.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="op-panel op-col-lg-6 op-mt-1">
+      <legend>Sign-in</legend>
+      <label class="op-mt-1">Company email domains
+        <input class="op-value op-mt-half" type="text" name="allowed_domains" value="{{.Domains}}">
+        <span class="op-hint op-mt-half">Comma-separated, e.g. example.com, example.org. Every account except the master needs one of them, for SSO and passwords alike.</span>
       </label>
-      <label>Minimum score (0–100)
-        <input type="number" name="min_score" min="0" max="100" value="{{.Content.MinScore}}">
-      </label>
-      <label>Minutes between stories, at least
-        <input type="number" name="min_gap_minutes" min="0" max="720" value="{{.Content.MinGapMinutes}}">
-      </label>
+      <div class="op-grid">
+        <label class="op-col-4 op-mt-2">Session lifetime
+          <input class="op-mt-half" type="number" name="session_lifetime_hours" min="1" max="720" value="{{.Auth.SessionLifetimeHours}}">
+          <span class="op-hint op-mt-half">Hours.</span>
+        </label>
+        <label class="op-col-4 op-mt-2">Failed attempts
+          <input class="op-mt-half" type="number" name="max_failed_logins" min="1" max="100" value="{{.Auth.MaxFailedLogins}}">
+          <span class="op-hint op-mt-half">Before the wait.</span>
+        </label>
+        <label class="op-col-4 op-mt-2">Wait
+          <input class="op-mt-half" type="number" name="login_wait_minutes" min="1" max="1440" value="{{.Auth.LoginWaitMinutes}}">
+          <span class="op-hint op-mt-half">Minutes.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="op-panel op-col-lg-6 op-mt-1">
+      <legend>Branding</legend>
+      <label class="op-mt-1">Display name <input class="op-mt-half" type="text" name="display_name" value="{{.Branding.DisplayName}}" maxlength="60"></label>
+      <div class="op-grid">
+        <label class="op-col-4 op-mt-2">Primary color <input class="op-value op-mt-half" type="text" name="primary_color" value="{{.Branding.PrimaryColor}}" pattern="#[0-9a-fA-F]{6}"></label>
+        <label class="op-col-4 op-mt-2">Links, light <input class="op-value op-mt-half" type="text" name="link_color_light" value="{{.Branding.LinkColorLight}}" pattern="#[0-9a-fA-F]{6}"></label>
+        <label class="op-col-4 op-mt-2">Visited, light <input class="op-value op-mt-half" type="text" name="visited_color_light" value="{{.Branding.VisitedColorLight}}" pattern="#[0-9a-fA-F]{6}"></label>
+        <label class="op-col-4 op-mt-2">Links, dark <input class="op-value op-mt-half" type="text" name="link_color_dark" value="{{.Branding.LinkColorDark}}" pattern="#[0-9a-fA-F]{6}"></label>
+        <label class="op-col-4 op-mt-2">Visited, dark <input class="op-value op-mt-half" type="text" name="visited_color_dark" value="{{.Branding.VisitedColorDark}}" pattern="#[0-9a-fA-F]{6}"></label>
+      </div>
+      <p class="op-hint op-mt-1">Colors look like #1a2b3c. Everything else in the look is fixed.</p>
+    </fieldset>
+
+    <div class="op-panel op-mt-1">
+      <button class="op-btn--primary" type="submit">Save</button>
     </div>
-    <span class="meta">Stories are spread over the day, best first. A story waits when better ones are likely to come; whatever is still queued when the day ends is dropped. Critical stories go out right away and count toward the daily cap.</span>
-  </fieldset>
-
-  <fieldset>
-    <legend>Sign-in</legend>
-    <label>Company email domains <span class="meta">comma-separated, e.g. example.com, example.org. Every account except the master needs one of them, for SSO and passwords alike.</span>
-      <input type="text" name="allowed_domains" value="{{.Domains}}">
-    </label>
-    <div class="row">
-      <label>Session lifetime (hours)
-        <input type="number" name="session_lifetime_hours" min="1" max="720" value="{{.Auth.SessionLifetimeHours}}">
-      </label>
-      <label>Failed attempts before waiting
-        <input type="number" name="max_failed_logins" min="1" max="100" value="{{.Auth.MaxFailedLogins}}">
-      </label>
-      <label>Wait (minutes)
-        <input type="number" name="login_wait_minutes" min="1" max="1440" value="{{.Auth.LoginWaitMinutes}}">
-      </label>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>Branding</legend>
-    <label>Display name <input type="text" name="display_name" value="{{.Branding.DisplayName}}" maxlength="60"></label>
-    <div class="row">
-      <label>Primary color <input type="text" name="primary_color" value="{{.Branding.PrimaryColor}}" pattern="#[0-9a-fA-F]{6}"></label>
-      <label>Links, light <input type="text" name="link_color_light" value="{{.Branding.LinkColorLight}}" pattern="#[0-9a-fA-F]{6}"></label>
-      <label>Visited, light <input type="text" name="visited_color_light" value="{{.Branding.VisitedColorLight}}" pattern="#[0-9a-fA-F]{6}"></label>
-      <label>Links, dark <input type="text" name="link_color_dark" value="{{.Branding.LinkColorDark}}" pattern="#[0-9a-fA-F]{6}"></label>
-      <label>Visited, dark <input type="text" name="visited_color_dark" value="{{.Branding.VisitedColorDark}}" pattern="#[0-9a-fA-F]{6}"></label>
-    </div>
-    <span class="meta">Colors look like #1a2b3c. Everything else in the look is fixed.</span>
-  </fieldset>
-
-  <div class="buttons"><button class="primary" type="submit">Save</button></div>
+  </div>
 </form>
 {{- end}}
 {{- end}}

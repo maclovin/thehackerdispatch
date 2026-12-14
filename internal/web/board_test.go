@@ -45,7 +45,7 @@ func TestBoardAndStory(t *testing.T) {
 	addPublished(t, srv, "Expired story", "x", "-1 hour")
 
 	body := do(t, h, request{path: "/", cookie: cookie}).Body.String()
-	for _, want := range []string{"Flaw in &lt;svg&gt; parser", "example.com", "critical", "expires in"} {
+	for _, want := range []string{"Flaw in &lt;svg&gt; parser", "example.com", `title="Critical">CRIT`, "expires in"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("board missing %q", want)
 		}
@@ -59,7 +59,7 @@ func TestBoardAndStory(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("story page: status = %d", rec.Code)
 	}
-	if !strings.Contains(body, "<strong>bold</strong>") || !strings.Contains(body, "Why it matters:") {
+	if !strings.Contains(body, "<strong>bold</strong>") || !strings.Contains(body, "Why it matters</h2>") {
 		t.Errorf("story page doesn't render the post:\n%s", body)
 	}
 	if strings.Contains(body, "<script>alert") {

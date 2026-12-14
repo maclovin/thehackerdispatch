@@ -1,42 +1,44 @@
 {{define "content" -}}
 {{with .Content -}}
-<article class="story">
-  <h1>{{if .Critical}}<span class="badge">critical</span> {{end}}{{.Title}}</h1>
-  <p class="meta">
-    {{.Section}} | {{since .PublishedAt}} | {{expiresIn .ExpiresAt}}
-    {{if not .Model}}| automatic summary unavailable, showing the feed's text{{end}}
-  </p>
+<div class="op-rack">
+  <article class="op-panel op-col-lg-8 op-mt-1">
+    <p class="op-panel__header">{{.Section}}<span class="op-panel__tag">{{expiresIn .ExpiresAt}}</span></p>
+    <h1 class="op-measure op-mt-1">{{if .Critical}}<abbr class="op-status op-status--crit op-status--lg" title="Critical">CRIT</abbr> {{end}}{{.Title}}</h1>
+    <p class="op-hint op-mt-1">Published {{since .PublishedAt}}{{if not .Model}} · automatic summary unavailable, showing the feed's text{{end}}</p>
+    <div class="summary op-measure op-prose op-mt-1">{{.Summary}}</div>
+    {{with .WhyItMatters}}<section class="op-rule-top op-pt-1 op-mt-1"><h2>Why it matters</h2><p class="op-measure op-mt-1">{{.}}</p></section>{{end}}
+    {{with .Updates -}}
+    <section class="op-rule-top op-pt-1 op-mt-1">
+      <h2>Updates</h2>
+      <ul class="op-list op-stack op-measure">
+        {{range .}}<li class="op-mt-1"><span class="op-hint">{{since .CreatedAt}}</span> {{.Note}}{{with .URL}} <a href="{{.}}" target="_blank" rel="noopener noreferrer">source</a>{{end}}</li>{{end}}
+      </ul>
+    </section>
+    {{- end}}
+  </article>
 
-  <div class="summary">{{.Summary}}</div>
+  <aside class="op-panel op-col-lg-4 op-row-lg-2 op-mt-1">
+    <h2 class="op-panel__header">Sources<span class="op-panel__tag">{{len .Links}}</span></h2>
+    <ul class="op-list op-stack">
+      {{range .Links}}<li class="op-mt-1"><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a>{{with .Source}} <span class="op-hint">{{.}}</span>{{end}}</li>{{end}}
+    </ul>
+  </aside>
 
-  {{with .WhyItMatters}}<p class="why"><strong>Why it matters:</strong> {{.}}</p>{{end}}
-
-  {{with .Updates -}}
-  <h2 class="section-title">Updates</h2>
-  <ul class="plain">
-    {{range .}}<li><span class="meta">{{since .CreatedAt}}</span> {{.Note}}{{with .URL}} <a href="{{.}}" target="_blank" rel="noopener noreferrer">source</a>{{end}}</li>{{end}}
-  </ul>
-  {{- end}}
-
-  <h2 class="section-title">Sources</h2>
-  <ul class="plain">
-    {{range .Links}}<li><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a>{{with .Source}} <span class="meta">({{.}})</span>{{end}}</li>{{end}}
-  </ul>
-
-  <h2 class="section-title" id="comments">Discussion{{with .Comments}} ({{.}}){{end}}</h2>
-  <form class="stacked" method="post" action="/s/{{.ID}}/comments">
-    {{with .Form.Error}}<p class="error" role="alert">{{.}}</p>{{end}}
-    {{if .Form.ParentID}}<input type="hidden" name="parent" value="{{.Form.ParentID}}">{{end}}
-    <textarea name="body" required maxlength="5000" aria-label="Your comment">{{.Form.Draft}}</textarea>
-    <div class="buttons"><button class="primary" type="submit">Add comment</button>
-      <span class="meta">Markdown: **bold**, *italics*, `code`, lists and links.</span></div>
-  </form>
-
-  {{with .Thread -}}
-  <ul class="comments">
-    {{range .}}{{template "comment" .}}{{end}}
-  </ul>
-  {{- end}}
-</article>
+  <section class="op-panel op-col-lg-8 op-mt-1" id="comments">
+    <h2 class="op-panel__header">Discussion{{with .Comments}} ({{.}}){{end}}</h2>
+    <form class="op-stack" method="post" action="/s/{{.ID}}/comments">
+      {{with .Form.Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}</p>{{end}}
+      {{if .Form.ParentID}}<input type="hidden" name="parent" value="{{.Form.ParentID}}">{{end}}
+      <textarea class="op-mt-1" name="body" required maxlength="5000" aria-label="Your comment">{{.Form.Draft}}</textarea>
+      <div class="op-cluster op-mt-1"><button class="op-btn--primary" type="submit">Add comment</button>
+        <span class="op-hint">Markdown: **bold**, *italics*, `code`, lists and links.</span></div>
+    </form>
+    {{with .Thread -}}
+    <ul class="op-list op-stack">
+      {{range .}}{{template "comment" .}}{{end}}
+    </ul>
+    {{- end}}
+  </section>
+</div>
 {{- end}}
 {{- end}}

@@ -1,8 +1,8 @@
 {{define "vote" -}}
 <form class="vote" method="post" action="/c/{{.CommentID}}/vote" hx-post="/c/{{.CommentID}}/vote" hx-target="this" hx-swap="outerHTML">
-  {{if .CanVote}}<button type="submit" name="value" value="{{.UpValue}}"{{if eq .MyVote 1}} class="on"{{end}} aria-label="upvote">▲</button>{{end}}
+  {{if .CanVote}}<button class="up" type="submit" name="value" value="{{.UpValue}}" aria-label="upvote" aria-pressed="{{if eq .MyVote 1}}true{{else}}false{{end}}"></button>{{end}}
   <span class="points" title="votes">{{.Points}}</span>
-  {{if .CanVote}}<button type="submit" name="value" value="{{.DownValue}}"{{if eq .MyVote -1}} class="on"{{end}} aria-label="downvote">▼</button>{{end}}
-  {{with .Error}}<span class="error">{{.}}</span>{{end}}
+  {{if .CanVote}}<button class="down" type="submit" name="value" value="{{.DownValue}}" aria-label="downvote" aria-pressed="{{if eq .MyVote -1}}true{{else}}false{{end}}"></button>{{end}}
+  {{with .Error}}<span class="op-text-warn">{{.}}</span>{{end}}
 </form>
 {{- end}}

@@ -57,7 +57,7 @@ func TestAdminChannels(t *testing.T) {
 	srv.Pool.Exec(t.Context(), `INSERT INTO slack_outbox (story_id, channel_id, slack_channel, attempts, last_error)
 		VALUES ($1, $2, '#sec-news', 1, 'Slack: not_in_channel')`, storyID, id)
 	if body := do(t, h, request{path: "/admin/channels", cookie: admin}).Body.String(); !strings.Contains(body,
-		`<span class="error">failing, retrying:</span> Slack: not_in_channel`) {
+		`<span class="op-text-warn">failing, retrying:</span> Slack: not_in_channel`) {
 		t.Errorf("the channel list doesn't show the failing message:\n%s", body)
 	}
 

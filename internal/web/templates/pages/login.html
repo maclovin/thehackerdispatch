@@ -1,22 +1,25 @@
-{{define "content" -}}
-{{with .Content -}}
-<div class="login">
-  <h1>Sign in</h1>
-  {{with .Error}}<p class="notice error" role="alert">{{.}}</p>{{end}}
-  {{if .SSO -}}
-  <a class="button primary sso" href="/auth/sso?next={{.Next}}">Sign in with SSO</a>
-  <p class="meta">Or, for accounts with a password:</p>
+{{define "body" -}}
+<main class="login">
+  <p class="brand">{{.Brand.DisplayName}}</p>
+  {{with .Content -}}
+  <section class="op-panel">
+    <h1 class="op-panel__header">Sign in</h1>
+    {{with .Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}</p>{{end}}
+    {{if .SSO -}}
+    <a class="op-btn op-btn--primary op-mt-1" href="/auth/sso?next={{.Next}}">Sign in with SSO</a>
+    <p class="op-hint op-mt-1">Or, for accounts with a password:</p>
+    {{- end}}
+    <form class="op-stack" method="post" action="/login">
+      <input type="hidden" name="next" value="{{.Next}}">
+      <label class="op-mt-1">Email
+        <input class="op-mt-half" type="text" name="login" value="{{.Login}}" autocomplete="username" required>
+      </label>
+      <label class="op-mt-2">Password
+        <input class="op-mt-half" type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="op-mt-1{{if not .SSO}} op-btn--primary{{end}}" type="submit">Sign in</button>
+    </form>
+  </section>
   {{- end}}
-  <form class="stacked" method="post" action="/login">
-    <input type="hidden" name="next" value="{{.Next}}">
-    <label>Email
-      <input type="text" name="login" value="{{.Login}}" autocomplete="username" required>
-    </label>
-    <label>Password
-      <input type="password" name="password" autocomplete="current-password" required>
-    </label>
-    <div class="buttons"><button type="submit">Sign in</button></div>
-  </form>
-</div>
-{{- end}}
+</main>
 {{- end}}

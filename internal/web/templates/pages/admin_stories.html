@@ -1,25 +1,29 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
-<h1>Stories <span class="meta">(on the board now)</span></h1>
 {{with .Content -}}
-{{if not .Stories -}}
-<p class="empty">No stories on the board.</p>
-{{- else -}}
-<table class="admin">
-  <thead><tr><th>Story</th><th>Section</th><th>Published</th><th>Comments</th><th></th></tr></thead>
-  <tbody>
-    {{range .Stories -}}
-    <tr>
-      <td>{{if .Critical}}<span class="badge">critical</span> {{end}}<a href="/s/{{.ID}}">{{.Title}}</a>{{with .Domain}}<div class="meta">{{.}}</div>{{end}}</td>
-      <td>{{.Section}}</td>
-      <td>{{since .PublishedAt}}</td>
-      <td>{{.Comments}}</td>
-      <td><button class="link" type="button" hx-post="/admin/stories/{{.ID}}/delete"
-          hx-confirm="Delete this story and its whole discussion?">delete</button></td>
-    </tr>
-    {{- end}}
-  </tbody>
-</table>
-{{- end}}
+<section class="op-panel op-mt-1">
+  <h1 class="op-panel__header">Stories<span class="op-panel__tag">on the board now</span></h1>
+  {{if not .Stories -}}
+  <p class="op-empty op-mt-1">No stories on the board.</p>
+  {{- else -}}
+  <div class="op-scroll op-mt-1">
+    <table class="op-table">
+      <thead><tr><th>Story</th><th>Section</th><th>Published</th><th class="num">Comments</th><th></th></tr></thead>
+      <tbody>
+        {{range .Stories -}}
+        <tr>
+          <td>{{if .Critical}}<abbr class="op-status op-status--crit" title="Critical">CRIT</abbr> {{end}}<a href="/s/{{.ID}}">{{.Title}}</a>{{with .Domain}}<div class="op-hint">{{.}}</div>{{end}}</td>
+          <td>{{.Section}}</td>
+          <td>{{since .PublishedAt}}</td>
+          <td class="num">{{.Comments}}</td>
+          <td class="actions"><button type="button" hx-post="/admin/stories/{{.ID}}/delete"
+              hx-confirm="Delete this story and its whole discussion?">Delete</button></td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- end}}
+</section>
 {{- end}}
 {{- end}}

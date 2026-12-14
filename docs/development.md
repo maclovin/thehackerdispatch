@@ -19,6 +19,41 @@ go run ./cmd/thehackerdispatch master-password    # in another terminal
 
 Both use the same database and port, so run one at a time. Only the one that created the master account has its password file; if it's gone, see [Lost master password](deployment.md#lost-master-password).
 
+### Without Docker
+
+You need Go 1.27 and PostgreSQL 16+. Create the database the other commands expect:
+
+```sql
+CREATE USER thehacker WITH PASSWORD 'dispatch';
+CREATE DATABASE thehackerdispatch OWNER thehacker;
+```
+
+Then set the variables and start the app. It applies the migrations on startup. The `SECRETS_KEY` below is for development only.
+
+Linux and macOS:
+
+```sh
+export DATABASE_URL='postgres://thehacker:dispatch@localhost:5432/thehackerdispatch?sslmode=disable'
+export BASE_URL=http://localhost:8080
+export SECRETS_KEY=ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=
+export MASTER_PASSWORD_FILE="$HOME/.thehackerdispatch/master-password"
+export LOG_LEVEL=debug
+go run ./cmd/thehackerdispatch
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:DATABASE_URL = 'postgres://thehacker:dispatch@localhost:5432/thehackerdispatch?sslmode=disable'
+$env:BASE_URL = 'http://localhost:8080'
+$env:SECRETS_KEY = 'ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE='
+$env:MASTER_PASSWORD_FILE = "$env:LOCALAPPDATA\thehackerdispatch\master-password"
+$env:LOG_LEVEL = 'debug'
+go run ./cmd/thehackerdispatch
+```
+
+To read the master password, set the same `MASTER_PASSWORD_FILE` in another terminal and run `go run ./cmd/thehackerdispatch master-password`. The other variables are in [Configuration](configuration.md).
+
 ## Test
 
 ```sh
@@ -26,6 +61,8 @@ make db      # the database tests need it
 make test
 make lint
 ```
+
+Without Docker or `make`, point `TEST_DATABASE_URL` at the database above and run `go test ./...`. Without it, the database tests are skipped.
 
 CI runs the same tests on every pull request, and checks the image build and the Helm chart.
 

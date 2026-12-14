@@ -1,11 +1,11 @@
 {{define "fragment" -}}
 {{if .Error -}}
-<p class="error">Couldn't read the feed: {{.Error}}</p>
+<p class="op-notice op-notice--warn">Couldn't read the feed: {{.Error}}</p>
 {{- else -}}
 <p>The feed has {{.Count}} items.{{if .Items}} The first ones:{{end}}</p>
-<ol class="preview">
+<ol class="preview op-mt-1">
   {{range .Items -}}
-  <li><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a> <span class="meta">{{ago .PublishedAt}}</span></li>
+  <li><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a> <span class="op-hint">{{ago .PublishedAt}}</span></li>
   {{- end}}
 </ol>
 {{- end}}

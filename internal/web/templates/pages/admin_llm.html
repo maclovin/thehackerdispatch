@@ -1,111 +1,138 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
 {{with .Content -}}
-{{with .Errors}}<ul class="error" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 
-<h1>Stages</h1>
 {{if not .Models -}}
-<p class="empty">Add a provider and a model below, then choose which models each stage uses. Until then, curation is paused.</p>
+<section class="op-panel op-mt-1">
+  <h1 class="op-panel__header">Stages</h1>
+  <p class="op-empty op-mt-1">Add a provider and a model below, then choose which models each stage uses. Until then, curation is paused.</p>
+</section>
 {{- else -}}
-<form class="stacked" method="post" action="/admin/llm/stages">
-  {{$models := .Models}}{{$efforts := .Efforts}}
-  {{range .Stages -}}
-  <fieldset>
-    <legend>{{.Label}}</legend>
-    {{$stage := .}}
-    {{range $i, $selected := .Slots -}}
-    <label>{{if eq $i 0}}Primary model{{else}}Fallback {{$i}}{{end}}
-      <select name="{{$stage.Name}}_model_{{add $i 1}}">
-        <option value="0">none</option>
-        {{range $models}}<option value="{{.ID}}"{{if eq .ID $selected}} selected{{end}}>{{.Label}}</option>{{end}}
-      </select>
-    </label>
+<form class="op-stack" method="post" action="/admin/llm/stages">
+  <h1 class="op-sr-only">Stages</h1>
+  <div class="op-rack">
+    {{$models := .Models}}{{$efforts := .Efforts}}
+    {{range .Stages -}}
+    <fieldset class="op-panel op-col-lg-6 op-mt-1">
+      <legend>{{.Label}}</legend>
+      {{$stage := .}}
+      <div class="op-grid">
+        {{range $i, $selected := .Slots -}}
+        <label class="op-col-6 {{if lt $i 2}}op-mt-1{{else}}op-mt-2{{end}}">{{if eq $i 0}}Primary model{{else}}Fallback {{$i}}{{end}}
+          <select class="op-mt-half" name="{{$stage.Name}}_model_{{add $i 1}}">
+            <option value="0">none</option>
+            {{range $models}}<option value="{{.ID}}"{{if eq .ID $selected}} selected{{end}}>{{.Label}}</option>{{end}}
+          </select>
+        </label>
+        {{- end}}
+        <label class="op-col-6 op-mt-2">Effort
+          <select class="op-mt-half" name="{{.Name}}_effort">
+            {{range $efforts}}<option value="{{.}}"{{if eq . $stage.Effort}} selected{{end}}>{{if .}}{{.}}{{else}}provider default{{end}}</option>{{end}}
+          </select>
+          <span class="op-hint op-mt-half">Mapped to the provider's reasoning setting. The default sends nothing.</span>
+        </label>
+      </div>
+    </fieldset>
     {{- end}}
-    <label>Effort <span class="meta">(mapped to the provider's reasoning setting; default sends nothing)</span>
-      <select name="{{.Name}}_effort">
-        {{range $efforts}}<option value="{{.}}"{{if eq . $stage.Effort}} selected{{end}}>{{if .}}{{.}}{{else}}provider default{{end}}</option>{{end}}
-      </select>
+    <div class="op-panel op-mt-1">
+      <button class="op-btn--primary" type="submit">Save stages</button>
+    </div>
+  </div>
+</form>
+{{- end}}
+
+<div class="op-rack">
+  <section class="op-panel op-mt-1">
+    <h2 class="op-panel__header">Usage<span class="op-panel__tag">last 24 hours</span></h2>
+    {{if not .Usage}}<p class="op-empty op-mt-1">No calls yet.</p>{{else -}}
+    <div class="op-grid">
+      {{range .Usage}}<div class="op-param op-col-3 op-mt-1"><span class="op-param__label">{{.Stage}}</span><span class="op-param__value">{{.Calls}}</span><span class="op-param__line">calls · {{.Failed}} failed</span></div>{{end}}
+    </div>
+    {{- end}}
+  </section>
+
+  <section class="op-panel op-col-lg-8 op-mt-1">
+    <h2 class="op-panel__header">Models</h2>
+    {{if not .Models -}}
+    <p class="op-empty op-mt-1">No models yet.</p>
+    {{- else -}}
+    <div class="op-scroll op-mt-1">
+      <table class="op-table">
+        <thead><tr><th>Model</th><th>JSON schema</th><th></th></tr></thead>
+        <tbody>
+          {{range .Models -}}
+          <tr{{if not .Enabled}} class="is-disabled"{{end}}>
+            <td>{{.Label}}</td>
+            <td>{{if .SupportsJSONSchema}}yes{{else}}no{{end}}</td>
+            <td class="actions">
+              <span id="test-{{.ID}}"><span class="htmx-indicator op-hint">calling…</span></span>
+              <button type="button" hx-post="/admin/llm/models/{{.ID}}/test" hx-target="#test-{{.ID}}" hx-indicator="#test-{{.ID}}">Test</button>
+              <button type="button" hx-post="/admin/llm/models/{{.ID}}/delete" hx-confirm="Delete {{.Label}}?">Delete</button>
+            </td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+    {{- end}}
+  </section>
+
+  {{if .Providers -}}
+  <form class="op-panel op-col-lg-4 op-mt-1" method="post" action="/admin/llm/models">
+    <h2 class="op-panel__header">Add a model</h2>
+    <label class="op-mt-1">Provider
+      <select class="op-mt-half" name="provider_id" required>{{range .Providers}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
     </label>
-  </fieldset>
+    <label class="op-mt-2">Model ID <span class="op-hint op-mt-half">Exactly as the provider names it, e.g. claude-sonnet-5-5, gpt-5-mini, gemini-3-flash.</span>
+      <input class="op-value op-mt-half" type="text" name="model_id" required maxlength="100">
+    </label>
+    <label class="op-check op-mt-2"><input type="checkbox" name="supports_json_schema" checked> Supports JSON schema (structured outputs)</label>
+    <button class="op-mt-1" type="submit">Add model</button>
+  </form>
+  {{- else -}}
+  <section class="op-panel op-col-lg-4 op-mt-1">
+    <h2 class="op-panel__header">Add a model</h2>
+    <p class="op-hint op-mt-1">Add a provider first.</p>
+  </section>
   {{- end}}
-  <div class="buttons"><button type="submit">Save stages</button></div>
-</form>
-{{- end}}
 
-<h1>Usage (last 24 hours)</h1>
-{{if not .Usage}}<p class="empty">No calls yet.</p>{{else -}}
-<table class="admin">
-  <thead><tr><th>Stage</th><th>Calls</th><th>Failed</th></tr></thead>
-  <tbody>{{range .Usage}}<tr><td>{{.Stage}}</td><td>{{.Calls}}</td><td>{{.Failed}}</td></tr>{{end}}</tbody>
-</table>
-{{- end}}
-
-<h1>Models</h1>
-{{with .Models -}}
-<table class="admin">
-  <thead><tr><th>Model</th><th>JSON schema</th><th></th></tr></thead>
-  <tbody>
-    {{range . -}}
-    <tr{{if not .Enabled}} class="disabled"{{end}}>
-      <td>{{.Label}}</td>
-      <td>{{if .SupportsJSONSchema}}yes{{else}}no{{end}}</td>
-      <td class="buttons">
-        <button class="link" type="button" hx-post="/admin/llm/models/{{.ID}}/test" hx-target="#test-{{.ID}}" hx-indicator="#test-{{.ID}}">test</button>
-        <button class="link" type="button" hx-post="/admin/llm/models/{{.ID}}/delete" hx-confirm="Delete {{.Label}}?">delete</button>
-        <span id="test-{{.ID}}"><span class="htmx-indicator meta">calling…</span></span>
-      </td>
-    </tr>
+  <section class="op-panel op-col-lg-8 op-mt-1">
+    <h2 class="op-panel__header">Providers</h2>
+    {{if not .Providers -}}
+    <p class="op-empty op-mt-1">No providers yet.</p>
+    {{- else -}}
+    <div class="op-scroll op-mt-1">
+      <table class="op-table">
+        <thead><tr><th>Name</th><th>Type</th><th>Base URL</th><th>API key</th><th></th></tr></thead>
+        <tbody>
+          {{range .Providers -}}
+          <tr>
+            <td>{{.Name}}</td><td>{{.Type}}</td><td class="op-value">{{.BaseURL}}</td><td class="op-value">…{{.APIKeyLast4}}</td>
+            <td class="actions"><button type="button" hx-post="/admin/llm/providers/{{.ID}}/delete"
+                hx-confirm="Delete {{.Name}} and its models?">Delete</button></td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
     {{- end}}
-  </tbody>
-</table>
-{{- end}}
-{{if .Providers -}}
-<form class="stacked" method="post" action="/admin/llm/models">
-  <fieldset>
-    <legend>Add a model</legend>
-    <label>Provider
-      <select name="provider_id" required>{{range .Providers}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
-    </label>
-    <label>Model id <span class="meta">(exactly as the provider names it, e.g. claude-sonnet-5-5, gpt-5-mini, gemini-3-flash)</span>
-      <input type="text" name="model_id" required maxlength="100">
-    </label>
-    <label class="check"><input type="checkbox" name="supports_json_schema" checked> Supports JSON schema (structured outputs)</label>
-    <div class="buttons"><button type="submit">Add model</button></div>
-  </fieldset>
-</form>
-{{- end}}
+  </section>
 
-<h1>Providers</h1>
-{{with .Providers -}}
-<table class="admin">
-  <thead><tr><th>Name</th><th>Type</th><th>Base URL</th><th>API key</th><th></th></tr></thead>
-  <tbody>
-    {{range . -}}
-    <tr>
-      <td>{{.Name}}</td><td>{{.Type}}</td><td>{{.BaseURL}}</td><td>…{{.APIKeyLast4}}</td>
-      <td><button class="link" type="button" hx-post="/admin/llm/providers/{{.ID}}/delete"
-          hx-confirm="Delete {{.Name}} and its models?">delete</button></td>
-    </tr>
-    {{- end}}
-  </tbody>
-</table>
-{{- end}}
-<form class="stacked" method="post" action="/admin/llm/providers">
-  <fieldset>
-    <legend>Add a provider</legend>
-    <label>Name <input type="text" name="name" required maxlength="60"></label>
-    <label>Type
-      <select name="type">{{range .Types}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+  <form class="op-panel op-col-lg-4 op-mt-1" method="post" action="/admin/llm/providers">
+    <h2 class="op-panel__header">Add a provider</h2>
+    <label class="op-mt-1">Name <input class="op-mt-half" type="text" name="name" required maxlength="60"></label>
+    <label class="op-mt-2">Type
+      <select class="op-mt-half" name="type">{{range .Types}}<option value="{{.}}">{{.}}</option>{{end}}</select>
     </label>
-    <label>Base URL <span class="meta">(only for openai-compatible; e.g. Gemini: https://generativelanguage.googleapis.com/v1beta/openai/,
-      OpenRouter: https://openrouter.ai/api/v1)</span>
-      <input type="url" name="base_url">
+    <label class="op-mt-2">Base URL <span class="op-hint op-mt-half">Only for openai-compatible, e.g. Gemini: https://generativelanguage.googleapis.com/v1beta/openai/, OpenRouter: https://openrouter.ai/api/v1</span>
+      <input class="op-value op-mt-half" type="url" name="base_url">
     </label>
-    <label>API key <span class="meta">(stored encrypted; never shown again)</span>
-      <input type="password" name="api_key" required autocomplete="off">
+    <label class="op-mt-2">API key <span class="op-hint op-mt-half">Stored encrypted and never shown again.</span>
+      <input class="op-mt-half" type="password" name="api_key" required autocomplete="off">
     </label>
-    <div class="buttons"><button type="submit">Add provider</button></div>
-  </fieldset>
-</form>
+    <button class="op-mt-1" type="submit">Add provider</button>
+  </form>
+</div>
 {{- end}}
 {{- end}}

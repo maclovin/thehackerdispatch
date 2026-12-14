@@ -1,42 +1,56 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
 {{with .Content -}}
-<h1>Section: {{.Section.Name}}</h1>
-<p class="meta">slug <code>{{.Section.Slug}}</code> | {{.Section.Sources}} sources | {{.Section.Stories}} stories | <a href="/admin/sections">all sections</a></p>
-{{with .Errors}}<ul class="error" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-<form class="stacked" method="post" action="/admin/sections/{{.Section.ID}}">
-  <label>Name <input type="text" name="name" value="{{.Name}}" maxlength="40" required></label>
-  <div class="buttons"><button type="submit">Rename</button></div>
-</form>
+{{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<div class="op-rack">
+  <form class="op-panel op-col-lg-6 op-mt-1" method="post" action="/admin/sections/{{.Section.ID}}">
+    <h1 class="op-panel__header">Section: {{.Section.Name}}<span class="op-panel__tag">{{.Section.Slug}}</span></h1>
+    <div class="op-grid">
+      <div class="op-param op-col-6 op-mt-1"><span class="op-param__label">Sources</span><span class="op-param__value">{{.Section.Sources}}</span><span class="op-param__line">feeds</span></div>
+      <div class="op-param op-col-6 op-mt-1"><span class="op-param__label">Stories</span><span class="op-param__value">{{.Section.Stories}}</span><span class="op-param__line">on the board</span></div>
+    </div>
+    <label class="op-mt-1">Name <input class="op-mt-half" type="text" name="name" value="{{.Name}}" maxlength="40" required></label>
+    <div class="op-cluster op-mt-1">
+      <button type="submit">Rename</button>
+      <a class="op-btn" href="/admin/sections">All sections</a>
+    </div>
+  </form>
 
-<h2>Slack alerts</h2>
-{{if .Channels -}}
-<form class="stacked" method="post" action="/admin/sections/{{.Section.ID}}/channel">
-  <label>Notification channel <span class="meta">gets one message per story published in this section</span>
-    <select name="channel_id">
-      <option value="0">none</option>
-      {{$current := .Section.ChannelID}}
-      {{range .Channels}}<option value="{{.ID}}"{{if and $current (eq .ID (deref $current))}} selected{{end}}>{{.Name}} ({{.SlackChannel}})</option>{{end}}
-    </select>
-  </label>
-  <div class="buttons"><button type="submit">Save</button></div>
-</form>
-{{- else -}}
-<p class="meta">No notification channels yet. <a href="/admin/channels">Add one</a> to send this section's stories to Slack.</p>
-{{- end}}
+  {{if .Channels -}}
+  <form class="op-panel op-col-lg-6 op-mt-1" method="post" action="/admin/sections/{{.Section.ID}}/channel">
+    <h2 class="op-panel__header">Slack alerts</h2>
+    <label class="op-mt-1">Notification channel <span class="op-hint op-mt-half">Gets one message per story published in this section.</span>
+      <select class="op-mt-half" name="channel_id">
+        <option value="0">none</option>
+        {{$current := .Section.ChannelID}}
+        {{range .Channels}}<option value="{{.ID}}"{{if and $current (eq .ID (deref $current))}} selected{{end}}>{{.Name}} ({{.SlackChannel}})</option>{{end}}
+      </select>
+    </label>
+    <button class="op-mt-1" type="submit">Save</button>
+  </form>
+  {{- else -}}
+  <section class="op-panel op-col-lg-6 op-mt-1">
+    <h2 class="op-panel__header">Slack alerts</h2>
+    <p class="op-empty op-mt-1">No notification channels yet.</p>
+    <a class="op-btn op-mt-1" href="/admin/channels">Add a notification channel</a>
+  </section>
+  {{- end}}
 
-<h2>Section prompt</h2>
-<p class="meta">Comes after the fixed part and the <a href="/admin/prompt">global prompt</a>. It is used to curate the items from this section's sources and to write the stories in this section. Leave it empty to use only the global prompt.</p>
-{{template "prompt_editor" .Editor}}
+  <section class="op-panel op-mt-1">
+    <h2 class="op-panel__header">Section prompt</h2>
+    <p class="op-hint op-measure op-mt-1">Comes after the fixed part and the <a href="/admin/prompt">global prompt</a>. It is used to curate the items from this section's sources and to write the stories in this section. Leave it empty to use only the global prompt.</p>
+    {{template "prompt_editor" .Editor}}
+  </section>
 
-<h2>Delete</h2>
-{{if or .Section.Sources .Section.Stories -}}
-<p class="meta">Only an empty section can be deleted. Move its sources to another section first; its stories go away when they expire, or when an admin deletes them.</p>
-{{- else -}}
-<div class="buttons">
-  <button type="button" class="danger" hx-post="/admin/sections/{{.Section.ID}}/delete"
-          hx-confirm="Delete the section {{.Section.Name}} and its prompt?">Delete section</button>
+  <section class="op-panel op-col-lg-6 op-mt-1">
+    <h2 class="op-panel__header">Delete</h2>
+    {{if or .Section.Sources .Section.Stories -}}
+    <p class="op-hint op-mt-1">Only an empty section can be deleted. Move its sources to another section first; its stories go away when they expire, or when an admin deletes them.</p>
+    {{- else -}}
+    <button class="op-mt-1" type="button" hx-post="/admin/sections/{{.Section.ID}}/delete"
+            hx-confirm="Delete the section {{.Section.Name}} and its prompt?">Delete section</button>
+    {{- end}}
+  </section>
 </div>
-{{- end}}
 {{- end}}
 {{- end}}

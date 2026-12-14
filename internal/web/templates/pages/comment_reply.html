@@ -1,11 +1,18 @@
 {{define "content" -}}
 {{with .Content -}}
-<p class="meta"><a href="/s/{{.StoryID}}#c{{.Comment.ID}}">back to the discussion</a></p>
-<ul class="comments">{{template "comment" .Comment}}</ul>
-<form class="stacked" method="post" action="/s/{{.StoryID}}/comments">
-  <input type="hidden" name="parent" value="{{.Comment.ID}}">
-  <textarea name="body" required maxlength="5000" aria-label="Your reply" autofocus></textarea>
-  <div class="buttons"><button class="primary" type="submit">Reply</button></div>
-</form>
+<div class="op-rack">
+  <section class="op-panel op-col-lg-8 op-mt-1">
+    <h1 class="op-panel__header">Reply</h1>
+    <ul class="op-list op-stack">{{template "comment" .Comment}}</ul>
+    <form class="op-stack" method="post" action="/s/{{.StoryID}}/comments">
+      <input type="hidden" name="parent" value="{{.Comment.ID}}">
+      <textarea class="op-mt-1" name="body" required maxlength="5000" aria-label="Your reply" autofocus></textarea>
+      <div class="op-cluster op-mt-1">
+        <button class="op-btn--primary" type="submit">Reply</button>
+        <a class="op-btn" href="/s/{{.StoryID}}#c{{.Comment.ID}}">Back to the discussion</a>
+      </div>
+    </form>
+  </section>
+</div>
 {{- end}}
 {{- end}}

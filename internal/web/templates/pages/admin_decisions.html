@@ -1,26 +1,30 @@
 {{define "content" -}}
 {{template "admin_nav" .}}
-<h1>Recent decisions <span class="meta">(feed items from the last 48 hours)</span></h1>
 {{with .Content -}}
-{{if not .Rows -}}
-<p class="empty">Nothing yet. Items appear here after the sources are fetched.</p>
-{{- else -}}
-<table class="admin">
-  <thead><tr><th>Fetched</th><th>Item</th><th>Decision</th><th>Reason</th></tr></thead>
-  <tbody>
-    {{range .Rows -}}
-    <tr>
-      <td class="meta">{{since .FetchedAt}}</td>
-      <td><a href="{{.URL}}" rel="noopener noreferrer">{{.Title}}</a><div class="meta">{{.Source}}</div></td>
-      <td>
-        {{if eq .Status "pending"}}<span class="meta">pending</span>
-        {{else}}{{.Decision}}{{with .StoryID}} (<a href="/s/{{.}}">story</a>){{end}}{{end}}
-      </td>
-      <td>{{.Reason}}</td>
-    </tr>
-    {{- end}}
-  </tbody>
-</table>
-{{- end}}
+<section class="op-panel op-mt-1">
+  <h1 class="op-panel__header">Recent decisions<span class="op-panel__tag">feed items, last 48 hours</span></h1>
+  {{if not .Rows -}}
+  <p class="op-empty op-mt-1">Nothing yet. Items appear here after the sources are fetched.</p>
+  {{- else -}}
+  <div class="op-scroll op-mt-1">
+    <table class="op-table">
+      <thead><tr><th>Fetched</th><th>Item</th><th>Decision</th><th>Reason</th></tr></thead>
+      <tbody>
+        {{range .Rows -}}
+        <tr>
+          <td>{{since .FetchedAt}}</td>
+          <td><a href="{{.URL}}" rel="noopener noreferrer">{{.Title}}</a><div class="op-hint">{{.Source}}</div></td>
+          <td>
+            {{if eq .Status "pending"}}<span class="op-hint">pending</span>
+            {{else}}{{.Decision}}{{with .StoryID}} (<a href="/s/{{.}}">story</a>){{end}}{{end}}
+          </td>
+          <td>{{.Reason}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+  </div>
+  {{- end}}
+</section>
 {{- end}}
 {{- end}}

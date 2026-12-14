@@ -1,29 +1,31 @@
 {{define "prompt_editor" -}}
-{{if .Saved}}<p class="notice ok" role="status">Saved. This is now version {{.Current.Version}}.</p>{{end}}
-{{with .Errors}}<ul class="error" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
-<form class="stacked wide" method="post" action="{{.Action}}">
-  <label>Prompt
-    <span class="meta">{{if .Current.Version}}version {{.Current.Version}}, saved by {{.Current.Author}} {{since .Current.CreatedAt}}{{else}}{{.Unsaved}}{{end}}</span>
-    <textarea class="prompt" name="body" maxlength="20000">{{.Body}}</textarea>
+{{if .Saved}}<p class="op-notice op-notice--ok op-mt-1" role="status">Saved. This is now version {{.Current.Version}}.</p>{{end}}
+{{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<form class="op-stack" method="post" action="{{.Action}}">
+  <label class="op-mt-1">Prompt
+    <span class="op-hint op-mt-half">{{if .Current.Version}}Version {{.Current.Version}}, saved by {{.Current.Author}} {{since .Current.CreatedAt}}.{{else}}{{.Unsaved}}{{end}}</span>
+    <textarea class="prompt op-mt-half" name="body" maxlength="20000">{{.Body}}</textarea>
   </label>
-  <div class="buttons"><button class="primary" type="submit">Save as a new version</button>
-    <span class="meta">Takes effect on the next curation run and the next post written.</span></div>
+  <div class="op-cluster op-mt-1"><button class="op-btn--primary" type="submit">Save as a new version</button>
+    <span class="op-hint">Takes effect on the next curation run and the next post written.</span></div>
 </form>
 {{with .History -}}
-<h2>History</h2>
-<table class="admin">
-  <thead><tr><th>Version</th><th>Saved by</th><th>When</th><th></th></tr></thead>
-  <tbody>
-    {{range .}}
-    <tr>
-      <td><details><summary>version {{.Version}}</summary>{{if .Body}}<pre class="prompt">{{.Body}}</pre>{{else}}<p class="meta">(empty)</p>{{end}}</details></td>
-      <td>{{.Author}}</td>
-      <td>{{since .CreatedAt}}</td>
-      <td>{{if eq .Version $.Current.Version}}<span class="meta">current</span>{{else}}
-        <form class="inline" method="post" action="/admin/prompts/{{.ID}}/restore"><button class="link" type="submit">restore</button></form>{{end}}</td>
-    </tr>
-    {{- end}}
-  </tbody>
-</table>
+<h3 class="op-mt-1">History</h3>
+<div class="op-scroll op-mt-1">
+  <table class="op-table">
+    <thead><tr><th>Version</th><th>Saved by</th><th>When</th><th></th></tr></thead>
+    <tbody>
+      {{range .}}
+      <tr>
+        <td><details><summary>Version {{.Version}}</summary>{{if .Body}}<pre class="prompt">{{.Body}}</pre>{{else}}<p class="op-hint">(empty)</p>{{end}}</details></td>
+        <td>{{.Author}}</td>
+        <td>{{since .CreatedAt}}</td>
+        <td class="actions">{{if eq .Version $.Current.Version}}current{{else}}
+          <form class="op-inline" method="post" action="/admin/prompts/{{.ID}}/restore"><button type="submit">Restore</button></form>{{end}}</td>
+      </tr>
+      {{- end}}
+    </tbody>
+  </table>
+</div>
 {{- end}}
 {{- end}}

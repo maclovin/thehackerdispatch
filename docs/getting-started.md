@@ -19,7 +19,7 @@ Then go through these pages of the admin panel, in this order:
 4. **prompt:** write the global prompt: who reads the board, what matters, what is critical, and how to write.
 5. **channels** (optional): add Slack channels, then choose one on each section's page. This needs [`SLACK_BOT_TOKEN`](configuration.md), and the Slack app must be invited to each channel.
 6. **sources:** add RSS/Atom feeds, or import [`sources.opml`](sources.opml), a catalog of 39 security feeds.
-7. **llm:** add a provider and a model, press **test**, and choose the primary model for curation. Curation is paused until you do. Writing uses the same models unless you choose others.
+7. **llm:** add a provider and a model, press **Test**, and choose the primary model for curation. Curation is paused until you do. Writing uses the same models unless you choose others.
 8. **users:** with [SSO](configuration.md#sso), people just sign in. Otherwise, add an account for each person and send them the temporary password. It is shown only once and expires in 72 hours.
 
 To start right away, press **Fetch all now** in **sources**. The first story can still take a few hours, because stories are spread over the day. Only critical ones go out immediately.

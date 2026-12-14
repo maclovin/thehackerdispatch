@@ -1,0 +1,1313 @@
+/*
+ * OP-DS for the web. 1px = 1u.
+ * Graphite (dark) and Daylight (light) follow the system; data-theme="dark" | "light" forces one on any element.
+ * Density: data-density="compact" | "field". Controls, rows and headers are whole multiples of --op-h.
+ */
+
+@layer op.tokens, op.base, op.components, op.layout, op.utilities;
+
+/* Fonts (SIL Open Font License 1.1, see fonts/OFL-*.txt). */
+@font-face {
+  font-family: "Iosevka Charon Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/iosevka-charon-mono-400-italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Iosevka Charon Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/iosevka-charon-mono-400-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Iosevka Charon Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/iosevka-charon-mono-400-normal-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Iosevka Charon Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/iosevka-charon-mono-400-normal-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Iosevka Charon Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/iosevka-charon-mono-500-normal-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Iosevka Charon Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/iosevka-charon-mono-500-normal-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("fonts/space-grotesk-300-600-normal-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("fonts/space-grotesk-300-600-normal-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Work Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/work-sans-400-italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Work Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/work-sans-400-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Work Sans";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("fonts/work-sans-300-600-normal-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Work Sans";
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url("fonts/work-sans-300-600-normal-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer op.tokens {
+  :root {
+    color-scheme: dark light;
+
+    --op-black: #000000;
+    --op-gray-900: #212021;
+    --op-gray-700: #393839;
+    --op-gray-300: #bdbebd;
+    --op-gray-100: #e7e7e7;
+    --op-white: #ffffff;
+    --op-red-300: #ff8a7b;
+    --op-red-700: #9c0010;
+    --op-orange-300: #ff9e63;
+    --op-orange-700: #733400;
+    --op-yellow-300: #ffc721;
+    --op-yellow-700: #5a4500;
+    --op-green-300: #5ad37b;
+    --op-green-700: #005121;
+    --op-cyan-300: #21d3de;
+    --op-cyan-700: #004d52;
+    --op-blue-300: #73aeff;
+    --op-blue-700: #00458c;
+    --op-violet-300: #bd9aff;
+    --op-violet-700: #5a308c;
+
+    /* light-dark(Daylight, Graphite). */
+    --op-bg-app: light-dark(var(--op-gray-300), var(--op-gray-900));
+    --op-bg-terminal: var(--op-black);
+    --op-surface-panel: light-dark(var(--op-gray-100), var(--op-gray-700));
+    --op-surface-display: var(--op-gray-900);
+    --op-surface-field: light-dark(var(--op-gray-100), var(--op-gray-900));
+    --op-surface-inverse: light-dark(var(--op-gray-900), var(--op-gray-100));
+    --op-text-primary: light-dark(var(--op-gray-900), var(--op-gray-100));
+    --op-text-secondary: light-dark(var(--op-gray-700), var(--op-gray-300));
+    --op-text-on-bright: var(--op-gray-900);
+    --op-text-on-deep: var(--op-gray-100);
+    --op-text-on-inverse: light-dark(var(--op-gray-100), var(--op-gray-900));
+    /* --primary, --link and --visited come from the branding settings (/theme.css).
+       Text on the fill follows the theme: dark in light, light in dark. */
+    --op-text-link: var(--link, light-dark(var(--op-cyan-700), var(--op-cyan-300)));
+    --op-text-visited: var(--visited, var(--op-text-link));
+    --op-border-control: light-dark(var(--op-gray-900), var(--op-gray-300));
+    --op-border-divider: light-dark(var(--op-gray-300), var(--op-gray-900));
+    --op-focus-ring: var(--primary, light-dark(var(--op-cyan-700), var(--op-cyan-300)));
+    --op-interactive-fill: var(--primary, light-dark(var(--op-gray-300), var(--op-gray-700)));
+    --op-interactive-edge: var(--op-interactive-fill);
+    --op-text-on-interactive: light-dark(var(--op-gray-900), var(--op-gray-100));
+    --op-value-arc-active: light-dark(var(--op-cyan-700), var(--op-cyan-300));
+    --op-value-arc-rest: light-dark(var(--op-gray-900), var(--op-gray-100));
+    --op-value-track: light-dark(var(--op-gray-700), var(--op-gray-300));
+
+    /* Status fills are the same in both themes; the edge only shows where the fill is under 3:1. */
+    --op-status-critical-fill: var(--op-red-700);
+    --op-status-critical-edge: light-dark(var(--op-red-700), var(--op-red-300));
+    --op-status-critical-text: light-dark(var(--op-red-700), var(--op-red-300));
+    --op-status-high-fill: var(--op-orange-300);
+    --op-status-high-edge: light-dark(var(--op-orange-700), var(--op-orange-300));
+    --op-status-high-text: light-dark(var(--op-orange-700), var(--op-orange-300));
+    --op-status-warning-fill: var(--op-yellow-300);
+    --op-status-warning-edge: light-dark(var(--op-yellow-700), var(--op-yellow-300));
+    --op-status-warning-text: light-dark(var(--op-yellow-700), var(--op-yellow-300));
+    --op-status-ok-fill: var(--op-green-300);
+    --op-status-ok-edge: light-dark(var(--op-green-700), var(--op-green-300));
+    --op-status-ok-text: light-dark(var(--op-green-700), var(--op-green-300));
+    --op-status-info-fill: var(--op-blue-300);
+    --op-status-info-edge: light-dark(var(--op-blue-700), var(--op-blue-300));
+    --op-status-info-text: light-dark(var(--op-blue-700), var(--op-blue-300));
+    --op-status-unknown: var(--op-text-secondary);
+
+    /* Drawn on surface.display, so identical in both themes. */
+    --op-data-series-1: var(--op-blue-300);
+    --op-data-series-2: var(--op-gray-100);
+    --op-data-series-3: var(--op-violet-300);
+    --op-data-series-4: var(--op-gray-100);
+    --op-data-series-5: var(--op-gray-300);
+    --op-data-threshold-critical: var(--op-red-300);
+    --op-data-threshold-warning: var(--op-yellow-300);
+    --op-data-cursor: var(--op-cyan-300);
+    --op-data-grid: var(--op-gray-700);
+    --op-data-axis: var(--op-gray-300);
+
+    /* Status shapes in their frame. */
+    --op-shape-crit: polygon(50% 12.5%, 87.5% 50%, 50% 87.5%, 12.5% 50%);
+    --op-shape-high: polygon(12.5% 12.5%, 87.5% 12.5%, 50% 87.5%);
+    --op-shape-warn: polygon(50% 12.5%, 87.5% 87.5%, 12.5% 87.5%);
+    --op-shape-ok: circle(34.375%);
+    --op-shape-info: inset(18.75%);
+
+    --op-font-attention: "Space Grotesk", "Work Sans", "Iosevka Charon Mono", sans-serif;
+    --op-font-language: "Work Sans", "Iosevka Charon Mono", sans-serif;
+    --op-font-values: "Iosevka Charon Mono", "Work Sans", monospace;
+    --op-tracking-caps: 0.04em;
+  }
+
+  /* Declared again wherever the density changes, so the type tokens follow it. */
+  :root,
+  [data-density] {
+    --op-r: 32px;
+    --op-h: 16px;
+    --op-seam: 8px;
+    --op-inner: 4px;
+    --op-hero: 48px;
+
+    --op-type-display: 300 64px/64px var(--op-font-attention);
+    --op-type-title: 500 28px/32px var(--op-font-attention);
+    --op-type-section: 600 20px/32px var(--op-font-attention);
+    --op-type-heading: 600 15px/var(--op-r) var(--op-font-attention);
+    --op-type-status: 600 12px/var(--op-h) var(--op-font-attention);
+    --op-type-lede: 300 20px/32px var(--op-font-language);
+    --op-type-body: 400 14px/20px var(--op-font-language);
+    --op-type-label: 500 12px/var(--op-h) var(--op-font-language);
+    --op-type-small: 400 12px/16px var(--op-font-language);
+    --op-type-value-hero: 400 var(--op-hero)/calc(var(--op-h) * 3) var(--op-font-values);
+    --op-type-code: 400 13px/16px var(--op-font-values);
+  }
+
+  [data-density="compact"] {
+    --op-r: 24px;
+    --op-h: 12px;
+    --op-seam: 6px;
+    --op-hero: 36px;
+  }
+
+  [data-density="field"] {
+    --op-r: 48px;
+    --op-h: 24px;
+    --op-seam: 12px;
+    --op-hero: 72px;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+  }
+}
+
+@layer op.base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--op-bg-app);
+    color: var(--op-text-primary);
+    font: var(--op-type-body);
+    font-synthesis: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  /* No element spaces itself: layout uses the rhythm classes. Only rendered prose (op-prose) keeps text margins. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  ul,
+  ol,
+  dl,
+  pre,
+  table,
+  blockquote,
+  figure {
+    margin: 0;
+  }
+
+  .op-prose > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, pre, table, blockquote, figure):not(:last-child) {
+    margin-bottom: var(--op-h);
+  }
+
+  h1 {
+    font: var(--op-type-title);
+  }
+
+  h2 {
+    font: var(--op-type-section);
+  }
+
+  h3,
+  h4,
+  h5,
+  h6 {
+    font: var(--op-type-heading);
+  }
+
+  ul,
+  ol {
+    padding-left: calc(var(--op-h) * 1.5);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  /* Links are always underlined: 1u, 3u below the baseline. */
+  a {
+    color: var(--op-text-link);
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+  }
+
+  a:visited {
+    color: var(--op-text-visited);
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--op-focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--op-interactive-fill);
+    color: var(--op-text-on-interactive);
+  }
+
+  b,
+  strong {
+    font-weight: 600;
+  }
+
+  small {
+    font: var(--op-type-small);
+  }
+
+  abbr[title] {
+    text-decoration: none;
+  }
+
+  /* Values inside text keep the size of the text around them. */
+  code,
+  kbd,
+  samp {
+    font-family: var(--op-font-values);
+    font-size: 1em;
+  }
+
+  /* Blocks of code are a display: dark in both themes. */
+  pre {
+    overflow-x: auto;
+    padding: var(--op-seam) var(--op-h);
+    background: var(--op-surface-display);
+    color-scheme: dark;
+    color: var(--op-text-primary);
+    font: var(--op-type-code);
+    line-height: 20px;
+  }
+
+  hr {
+    height: 0;
+    margin: 0 0 var(--op-h);
+    border: 0;
+    border-top: 1px solid var(--op-border-divider);
+  }
+
+  img,
+  video,
+  canvas {
+    max-width: 100%;
+    height: auto;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer op.components {
+  /* Buttons: outlined on their panel; the one primary action of a view is filled. */
+  button,
+  .op-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--op-seam);
+    height: var(--op-r);
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--op-border-control);
+    border-radius: 0;
+    background: transparent;
+    color: var(--op-text-primary);
+    font: var(--op-type-body);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .op-btn--primary,
+  :is(button, .op-btn):is(:active, [aria-pressed="true"]) {
+    border-color: var(--op-interactive-edge);
+    background: var(--op-interactive-fill);
+    color: var(--op-text-on-interactive);
+  }
+
+  .op-btn--primary {
+    font-weight: 600;
+  }
+
+  :is(button, .op-btn):disabled,
+  .op-btn[aria-disabled="true"] {
+    border-style: dashed;
+    border-color: var(--op-border-control);
+    background: transparent;
+    color: var(--op-text-secondary);
+    box-shadow: none;
+    font-weight: 400;
+    cursor: not-allowed;
+  }
+
+  /* Inside a 2h row or header: 24u, the smallest target. */
+  .op-btn--sm,
+  :is(td, th, .op-panel__header) :is(button, .op-btn) {
+    height: 24px;
+    padding: 0 8px;
+  }
+
+  .op-seg {
+    display: inline-flex;
+  }
+
+  .op-seg > * + * {
+    margin-left: -1px;
+  }
+
+  /* Fields: surface.field and a 1u border.control; focus turns the border to the focus colour. */
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="submit"], [type="button"], [type="reset"]), select, textarea) {
+    width: 100%;
+    height: var(--op-r);
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--op-border-control);
+    border-radius: 0;
+    background-color: var(--op-surface-field);
+    color: var(--op-text-primary);
+    font: var(--op-type-body);
+    letter-spacing: normal;
+    text-transform: none;
+    appearance: none;
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="submit"], [type="button"], [type="reset"]), select, textarea):focus {
+    border-color: var(--op-focus-ring);
+    outline: 0;
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="submit"], [type="button"], [type="reset"]), select, textarea):disabled {
+    border-style: dashed;
+    background-color: transparent;
+    color: var(--op-text-secondary);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  :where(input, textarea)::placeholder {
+    color: var(--op-text-secondary);
+    opacity: 1;
+  }
+
+  :where(input):autofill {
+    box-shadow: inset 0 0 0 100vmax var(--op-surface-field);
+    -webkit-text-fill-color: var(--op-text-primary);
+  }
+
+  textarea {
+    height: auto;
+    min-height: calc(var(--op-h) * 6);
+    padding: 6px 8px;
+    resize: vertical;
+  }
+
+  input[type="number"] {
+    font-family: var(--op-font-values);
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+
+  /* Monoline chevron, drawn in the text colour. */
+  select {
+    padding-right: calc(var(--op-h) * 2);
+    background-image:
+      linear-gradient(45deg, transparent calc(50% - 0.5px), currentColor calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+      linear-gradient(-45deg, transparent calc(50% - 0.5px), currentColor calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    background-position: right 18px center, right 12px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+
+  input[type="file"] {
+    max-width: 100%;
+    color: var(--op-text-secondary);
+    font: var(--op-type-body);
+  }
+
+  ::file-selector-button {
+    height: var(--op-r);
+    margin: 0 var(--op-seam) 0 0;
+    padding: 0 12px;
+    border: 1px solid var(--op-border-control);
+    border-radius: 0;
+    background: transparent;
+    color: var(--op-text-primary);
+    font: var(--op-type-body);
+    cursor: pointer;
+  }
+
+  /* On = filled. */
+  input:is([type="checkbox"], [type="radio"]) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--op-border-control);
+    background: var(--op-surface-field);
+    appearance: none;
+    cursor: pointer;
+  }
+
+  input[type="radio"] {
+    border-radius: 50%;
+  }
+
+  input:is([type="checkbox"], [type="radio"]):checked {
+    border-color: var(--op-interactive-edge);
+    background: var(--op-interactive-fill);
+  }
+
+  input:is([type="checkbox"], [type="radio"]):disabled {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .op-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--op-seam);
+    min-height: var(--op-r);
+    color: var(--op-text-primary);
+    cursor: pointer;
+  }
+
+  /* Field block: label 1h, control 2h, value line 1h below, whatever the source order. The space above the control and the hint is op-mt-half. */
+  label:has(> :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    color: var(--op-text-secondary);
+    font: var(--op-type-label);
+    letter-spacing: var(--op-tracking-caps);
+    text-transform: uppercase;
+  }
+
+  label > :is(input, select, textarea) {
+    grid-row: 2;
+  }
+
+  label > .op-hint {
+    grid-row: 3;
+  }
+
+  .op-hint {
+    color: var(--op-text-secondary);
+    font: var(--op-type-small);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .op-empty {
+    color: var(--op-text-secondary);
+    font: var(--op-type-lede);
+  }
+
+  .op-value {
+    font-family: var(--op-font-values);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Parameter: label, hero value, value line (5h). */
+  .op-param {
+    display: grid;
+    grid-template-rows: var(--op-h) calc(var(--op-h) * 3) var(--op-h);
+    min-width: 0;
+  }
+
+  .op-param__label {
+    color: var(--op-text-secondary);
+    font: var(--op-type-label);
+    letter-spacing: var(--op-tracking-caps);
+    text-transform: uppercase;
+  }
+
+  .op-param__value {
+    font: var(--op-type-value-hero);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .op-param__line {
+    color: var(--op-text-secondary);
+    font: 400 14px/var(--op-h) var(--op-font-language);
+    white-space: nowrap;
+  }
+
+  .op-display {
+    padding: var(--op-h);
+    background: var(--op-surface-display);
+    color-scheme: dark;
+    color: var(--op-text-primary);
+  }
+
+  /* Panel: header 2h with a full-width divider, then 1h padding. Children are spaced with the rhythm classes. */
+  .op-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    padding: var(--op-h);
+    border: 0;
+    background: var(--op-surface-panel);
+    color: var(--op-text-primary);
+  }
+
+  .op-panel > * {
+    margin-block: 0;
+  }
+
+  .op-panel > :is(button, .op-btn) {
+    align-self: flex-start;
+  }
+
+  /* A floated legend is laid out as a normal child, so it can be the header. */
+  .op-panel > :is(.op-panel__header, legend) {
+    float: left;
+    display: flex;
+    align-items: baseline;
+    gap: var(--op-seam);
+    min-height: var(--op-r);
+    margin: calc(var(--op-h) * -1) calc(var(--op-h) * -1) 0;
+    padding: 0 var(--op-h);
+    border-bottom: 1px solid var(--op-border-divider);
+    color: var(--op-text-primary);
+    font: var(--op-type-heading);
+    line-height: calc(var(--op-r) - 1px);
+  }
+
+  .op-panel__tag {
+    margin-left: auto;
+    color: var(--op-text-secondary);
+    font: var(--op-type-label);
+    letter-spacing: var(--op-tracking-caps);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Tabs: the current and the hovered one take the interactive fill. */
+  .op-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    background: var(--op-surface-panel);
+  }
+
+  .op-tabs > :is(a, button) {
+    display: flex;
+    align-items: center;
+    height: var(--op-r);
+    padding: 0 var(--op-h);
+    border: 0;
+    background: none;
+    color: var(--op-text-primary);
+    font: var(--op-type-label);
+    letter-spacing: var(--op-tracking-caps);
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .op-tabs > :is(a, button):hover,
+  .op-tabs > :is(a, button):is([aria-current="page"], [aria-selected="true"]) {
+    background: var(--op-interactive-fill);
+    color: var(--op-text-on-interactive);
+  }
+
+  /* Status: colour + drawn shape + code, never colour alone. */
+  .op-status--crit,
+  .op-notice--crit {
+    --_fill: var(--op-status-critical-fill);
+    --_ink: var(--op-text-on-deep);
+    --_edge: var(--op-status-critical-edge);
+    --_shade: var(--op-red-300);
+    --_shade-ink: var(--op-text-on-bright);
+    --_text: var(--op-status-critical-text);
+    --_shape: var(--op-shape-crit);
+    --_code: "CRIT";
+    --_name: "Critical";
+  }
+
+  .op-status--high,
+  .op-notice--high {
+    --_fill: var(--op-status-high-fill);
+    --_ink: var(--op-text-on-bright);
+    --_edge: var(--op-status-high-edge);
+    --_shade: var(--op-orange-700);
+    --_shade-ink: var(--op-text-on-deep);
+    --_text: var(--op-status-high-text);
+    --_shape: var(--op-shape-high);
+    --_code: "HIGH";
+    --_name: "High priority";
+  }
+
+  .op-status--warn,
+  .op-notice--warn {
+    --_fill: var(--op-status-warning-fill);
+    --_ink: var(--op-text-on-bright);
+    --_edge: var(--op-status-warning-edge);
+    --_shade: var(--op-yellow-700);
+    --_shade-ink: var(--op-text-on-deep);
+    --_text: var(--op-status-warning-text);
+    --_shape: var(--op-shape-warn);
+    --_code: "WARN";
+    --_name: "Warning";
+  }
+
+  .op-status--ok,
+  .op-notice--ok {
+    --_fill: var(--op-status-ok-fill);
+    --_ink: var(--op-text-on-bright);
+    --_edge: var(--op-status-ok-edge);
+    --_shade: var(--op-green-700);
+    --_shade-ink: var(--op-text-on-deep);
+    --_text: var(--op-status-ok-text);
+    --_shape: var(--op-shape-ok);
+    --_code: "OK";
+    --_name: "OK";
+  }
+
+  .op-status--info,
+  .op-notice--info {
+    --_fill: var(--op-status-info-fill);
+    --_ink: var(--op-text-on-bright);
+    --_edge: var(--op-status-info-edge);
+    --_shade: var(--op-blue-700);
+    --_shade-ink: var(--op-text-on-deep);
+    --_text: var(--op-status-info-text);
+    --_shape: var(--op-shape-info);
+    --_code: "INFO";
+    --_name: "Information";
+  }
+
+  .op-status--unknown,
+  .op-notice--unknown {
+    --_fill: transparent;
+    --_ink: var(--op-status-unknown);
+    --_edge: transparent;
+    --_shade: transparent;
+    --_shade-ink: var(--op-status-unknown);
+    --_text: var(--op-status-unknown);
+    --_code: "N/A";
+    --_name: "Unknown";
+  }
+
+  /* Chip: 1h in text, rows and label slots; --lg is the 2h chip. The code is in the markup. */
+  .op-status {
+    display: inline-block;
+    height: var(--op-h);
+    padding: 0 var(--op-inner) 0 calc(var(--op-inner) / 2);
+    background: var(--_fill);
+    color: var(--_ink);
+    box-shadow: inset 0 0 0 1px var(--_edge);
+    font: var(--op-type-status);
+    letter-spacing: var(--op-tracking-caps);
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .op-status::before {
+    content: "";
+    display: inline-block;
+    width: var(--op-h);
+    height: var(--op-h);
+    margin-right: var(--op-inner);
+    vertical-align: top;
+    background: currentColor;
+    clip-path: var(--_shape);
+  }
+
+  /* Fills its 2h line slot instead of growing the line. */
+  .op-status--lg {
+    height: var(--op-r);
+    padding: 0 8px;
+    line-height: var(--op-r);
+    vertical-align: top;
+  }
+
+  .op-status--lg::before {
+    margin-top: calc((var(--op-r) - var(--op-h)) / 2);
+  }
+
+  /* Text form: shape and code in the status colour, straight on the panel. */
+  .op-status--plain {
+    padding: 0;
+    background: none;
+    color: var(--_text);
+    box-shadow: none;
+  }
+
+  /* Banner: shape, code (from the modifier), message and a close button, 2h for one line. */
+  .op-notice {
+    position: relative;
+    min-height: var(--op-r);
+    margin: 0;
+    padding: 6px calc(var(--op-r) + 8px) 6px calc(var(--op-h) * 5);
+    background: var(--_fill);
+    color: var(--_ink);
+    box-shadow: inset 0 0 0 1px var(--_edge);
+    list-style: none;
+  }
+
+  .op-notice::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    clip-path: var(--_shape);
+  }
+
+  .op-notice::after {
+    content: var(--_code) / var(--_name);
+    position: absolute;
+    top: 6px;
+    left: 28px;
+    font: var(--op-type-status);
+    line-height: 20px;
+    letter-spacing: var(--op-tracking-caps);
+  }
+
+  .op-notice--crit {
+    font-weight: 600;
+  }
+
+  /* Close: the other tone of the notice's hue, with a drawn X, full height at the end. */
+  .op-notice__close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--op-r);
+    height: auto;
+    padding: 0;
+    border: 0;
+    background:
+      linear-gradient(45deg, transparent calc(50% - 0.75px), currentColor calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px)) center / 10px 10px no-repeat,
+      linear-gradient(-45deg, transparent calc(50% - 0.75px), currentColor calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px)) center / 10px 10px no-repeat,
+      var(--_shade);
+    color: var(--_shade-ink);
+  }
+
+  .op-notice a {
+    color: inherit;
+  }
+
+  :is(.op-status, .op-notice).op-status--unknown,
+  .op-notice--unknown {
+    outline: 1px dashed var(--op-border-control);
+    outline-offset: -1px;
+  }
+
+  :is(.op-status--unknown, .op-notice--unknown)::before {
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: none;
+    clip-path: none;
+  }
+
+  .op-status--unknown::before {
+    width: calc(var(--op-h) * 0.625);
+    height: calc(var(--op-h) * 0.625);
+    margin: calc(var(--op-h) * 0.1875) calc(var(--op-h) * 0.1875 + var(--op-inner)) 0 calc(var(--op-h) * 0.1875);
+  }
+
+  .op-notice--unknown::before {
+    top: 11px;
+    left: 11px;
+    width: 10px;
+    height: 10px;
+  }
+
+  /* Table: header 1h, rows 2h; the 1u divider is inside each row. */
+  .op-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .op-table :is(th, td) {
+    padding: 6px 12px 5px 0;
+    border-bottom: 1px solid var(--op-border-divider);
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  .op-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .op-table th {
+    color: var(--op-text-secondary);
+    font: var(--op-type-label);
+    letter-spacing: var(--op-tracking-caps);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .op-table thead th {
+    padding-block: 0;
+    line-height: calc(var(--op-h) - 1px);
+    vertical-align: middle;
+  }
+
+  .op-table td.num {
+    font-family: var(--op-font-values);
+  }
+
+  .op-table .num,
+  .op-table .actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .op-table td.actions {
+    padding-block: 4px 3px;
+  }
+
+  .op-table tr.is-disabled > td {
+    color: var(--op-text-secondary);
+  }
+
+  /* The text, not the chevron, gives the row its baseline. */
+  .op-table summary {
+    align-items: baseline;
+    min-height: 0;
+  }
+
+  .op-table summary::before {
+    align-self: center;
+  }
+
+  /* Disclosure with a monoline chevron. */
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--op-seam);
+    min-height: var(--op-r);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 2px;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+    transform: rotate(-45deg);
+  }
+
+  details[open] > summary::before {
+    transform: rotate(45deg);
+  }
+}
+
+@layer op.layout {
+  .op-container {
+    width: 100%;
+    max-width: calc(var(--op-h) * 71 + var(--op-seam) * 2);
+    margin-inline: auto;
+    padding-inline: var(--op-seam);
+  }
+
+  .op-rack,
+  .op-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    /* The gutter is the rhythm unit; rows are spaced with the rhythm classes. */
+    column-gap: var(--op-h);
+  }
+
+  .op-grid {
+    align-items: start;
+  }
+
+  :is(.op-rack, .op-grid) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  /* A column; children are spaced with the rhythm classes. */
+  .op-stack {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .op-stack > :is(button, .op-btn) {
+    align-self: flex-start;
+  }
+
+  .op-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--op-seam);
+  }
+
+  :is(.op-stack, .op-cluster) > * {
+    margin-block: 0;
+  }
+
+  .op-push {
+    margin-left: auto;
+  }
+
+  .op-inline {
+    display: inline;
+  }
+
+  /* Takes the free height of a flex column. */
+  .op-fill {
+    flex: 1 0 auto;
+  }
+
+  .op-center {
+    display: grid;
+    place-content: center;
+    text-align: center;
+  }
+
+  /* One 2h control slot (= R). */
+  .op-slot {
+    min-height: var(--op-r);
+  }
+
+  .op-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Dividers between children, drawn inside so each row keeps its height. */
+  .op-divided > * + * {
+    box-shadow: inset 0 1px 0 var(--op-border-divider);
+  }
+
+  .op-scroll {
+    overflow-x: auto;
+  }
+
+  @media (min-width: 48em) {
+    .op-col-1 { grid-column: span 1; }
+    .op-col-2 { grid-column: span 2; }
+    .op-col-3 { grid-column: span 3; }
+    .op-col-4 { grid-column: span 4; }
+    .op-col-5 { grid-column: span 5; }
+    .op-col-6 { grid-column: span 6; }
+    .op-col-7 { grid-column: span 7; }
+    .op-col-8 { grid-column: span 8; }
+    .op-col-9 { grid-column: span 9; }
+    .op-col-10 { grid-column: span 10; }
+    .op-col-11 { grid-column: span 11; }
+    .op-col-12 { grid-column: span 12; }
+    .op-row-2 { grid-row: span 2; }
+    .op-row-3 { grid-row: span 3; }
+    .op-row-4 { grid-row: span 4; }
+  }
+
+  @media (min-width: 64em) {
+    .op-col-lg-1 { grid-column: span 1; }
+    .op-col-lg-2 { grid-column: span 2; }
+    .op-col-lg-3 { grid-column: span 3; }
+    .op-col-lg-4 { grid-column: span 4; }
+    .op-col-lg-5 { grid-column: span 5; }
+    .op-col-lg-6 { grid-column: span 6; }
+    .op-col-lg-7 { grid-column: span 7; }
+    .op-col-lg-8 { grid-column: span 8; }
+    .op-col-lg-9 { grid-column: span 9; }
+    .op-col-lg-10 { grid-column: span 10; }
+    .op-col-lg-11 { grid-column: span 11; }
+    .op-col-lg-12 { grid-column: span 12; }
+    .op-row-lg-2 { grid-row: span 2; }
+    .op-row-lg-3 { grid-row: span 3; }
+    .op-row-lg-4 { grid-row: span 4; }
+  }
+}
+
+@layer op.utilities {
+  /* Vertical rhythm: every vertical space is one of these classes, in steps of 1h, like the 12 grid columns. */
+  /* Half a step: label, control and hint inside a field. */
+  .op-mt-half { margin-top: calc(var(--op-h) / 2); }
+  .op-mb-half { margin-bottom: calc(var(--op-h) / 2); }
+  .op-my-half { margin-block: calc(var(--op-h) / 2); }
+  .op-pt-half { padding-top: calc(var(--op-h) / 2); }
+  .op-pb-half { padding-bottom: calc(var(--op-h) / 2); }
+  .op-py-half { padding-block: calc(var(--op-h) / 2); }
+
+  .op-mt-1 { margin-top: var(--op-h); }
+  .op-mt-2 { margin-top: calc(var(--op-h) * 2); }
+  .op-mt-3 { margin-top: calc(var(--op-h) * 3); }
+  .op-mt-4 { margin-top: calc(var(--op-h) * 4); }
+  .op-mt-5 { margin-top: calc(var(--op-h) * 5); }
+  .op-mt-6 { margin-top: calc(var(--op-h) * 6); }
+  .op-mt-7 { margin-top: calc(var(--op-h) * 7); }
+  .op-mt-8 { margin-top: calc(var(--op-h) * 8); }
+  .op-mt-9 { margin-top: calc(var(--op-h) * 9); }
+  .op-mt-10 { margin-top: calc(var(--op-h) * 10); }
+  .op-mt-11 { margin-top: calc(var(--op-h) * 11); }
+  .op-mt-12 { margin-top: calc(var(--op-h) * 12); }
+
+  .op-mb-1 { margin-bottom: var(--op-h); }
+  .op-mb-2 { margin-bottom: calc(var(--op-h) * 2); }
+  .op-mb-3 { margin-bottom: calc(var(--op-h) * 3); }
+  .op-mb-4 { margin-bottom: calc(var(--op-h) * 4); }
+  .op-mb-5 { margin-bottom: calc(var(--op-h) * 5); }
+  .op-mb-6 { margin-bottom: calc(var(--op-h) * 6); }
+  .op-mb-7 { margin-bottom: calc(var(--op-h) * 7); }
+  .op-mb-8 { margin-bottom: calc(var(--op-h) * 8); }
+  .op-mb-9 { margin-bottom: calc(var(--op-h) * 9); }
+  .op-mb-10 { margin-bottom: calc(var(--op-h) * 10); }
+  .op-mb-11 { margin-bottom: calc(var(--op-h) * 11); }
+  .op-mb-12 { margin-bottom: calc(var(--op-h) * 12); }
+
+  .op-my-1 { margin-block: var(--op-h); }
+  .op-my-2 { margin-block: calc(var(--op-h) * 2); }
+  .op-my-3 { margin-block: calc(var(--op-h) * 3); }
+  .op-my-4 { margin-block: calc(var(--op-h) * 4); }
+  .op-my-5 { margin-block: calc(var(--op-h) * 5); }
+  .op-my-6 { margin-block: calc(var(--op-h) * 6); }
+  .op-my-7 { margin-block: calc(var(--op-h) * 7); }
+  .op-my-8 { margin-block: calc(var(--op-h) * 8); }
+  .op-my-9 { margin-block: calc(var(--op-h) * 9); }
+  .op-my-10 { margin-block: calc(var(--op-h) * 10); }
+  .op-my-11 { margin-block: calc(var(--op-h) * 11); }
+  .op-my-12 { margin-block: calc(var(--op-h) * 12); }
+
+  .op-pt-1 { padding-top: var(--op-h); }
+  .op-pt-2 { padding-top: calc(var(--op-h) * 2); }
+  .op-pt-3 { padding-top: calc(var(--op-h) * 3); }
+  .op-pt-4 { padding-top: calc(var(--op-h) * 4); }
+  .op-pt-5 { padding-top: calc(var(--op-h) * 5); }
+  .op-pt-6 { padding-top: calc(var(--op-h) * 6); }
+  .op-pt-7 { padding-top: calc(var(--op-h) * 7); }
+  .op-pt-8 { padding-top: calc(var(--op-h) * 8); }
+  .op-pt-9 { padding-top: calc(var(--op-h) * 9); }
+  .op-pt-10 { padding-top: calc(var(--op-h) * 10); }
+  .op-pt-11 { padding-top: calc(var(--op-h) * 11); }
+  .op-pt-12 { padding-top: calc(var(--op-h) * 12); }
+
+  .op-pb-1 { padding-bottom: var(--op-h); }
+  .op-pb-2 { padding-bottom: calc(var(--op-h) * 2); }
+  .op-pb-3 { padding-bottom: calc(var(--op-h) * 3); }
+  .op-pb-4 { padding-bottom: calc(var(--op-h) * 4); }
+  .op-pb-5 { padding-bottom: calc(var(--op-h) * 5); }
+  .op-pb-6 { padding-bottom: calc(var(--op-h) * 6); }
+  .op-pb-7 { padding-bottom: calc(var(--op-h) * 7); }
+  .op-pb-8 { padding-bottom: calc(var(--op-h) * 8); }
+  .op-pb-9 { padding-bottom: calc(var(--op-h) * 9); }
+  .op-pb-10 { padding-bottom: calc(var(--op-h) * 10); }
+  .op-pb-11 { padding-bottom: calc(var(--op-h) * 11); }
+  .op-pb-12 { padding-bottom: calc(var(--op-h) * 12); }
+
+  .op-py-1 { padding-block: var(--op-h); }
+  .op-py-2 { padding-block: calc(var(--op-h) * 2); }
+  .op-py-3 { padding-block: calc(var(--op-h) * 3); }
+  .op-py-4 { padding-block: calc(var(--op-h) * 4); }
+  .op-py-5 { padding-block: calc(var(--op-h) * 5); }
+  .op-py-6 { padding-block: calc(var(--op-h) * 6); }
+  .op-py-7 { padding-block: calc(var(--op-h) * 7); }
+  .op-py-8 { padding-block: calc(var(--op-h) * 8); }
+  .op-py-9 { padding-block: calc(var(--op-h) * 9); }
+  .op-py-10 { padding-block: calc(var(--op-h) * 10); }
+  .op-py-11 { padding-block: calc(var(--op-h) * 11); }
+  .op-py-12 { padding-block: calc(var(--op-h) * 12); }
+
+  .op-ps-1 { padding-inline-start: var(--op-h); }
+  .op-ps-2 { padding-inline-start: calc(var(--op-h) * 2); }
+  .op-ps-3 { padding-inline-start: calc(var(--op-h) * 3); }
+  .op-ps-4 { padding-inline-start: calc(var(--op-h) * 4); }
+  .op-ps-5 { padding-inline-start: calc(var(--op-h) * 5); }
+  .op-ps-6 { padding-inline-start: calc(var(--op-h) * 6); }
+  .op-ps-7 { padding-inline-start: calc(var(--op-h) * 7); }
+  .op-ps-8 { padding-inline-start: calc(var(--op-h) * 8); }
+  .op-ps-9 { padding-inline-start: calc(var(--op-h) * 9); }
+  .op-ps-10 { padding-inline-start: calc(var(--op-h) * 10); }
+  .op-ps-11 { padding-inline-start: calc(var(--op-h) * 11); }
+  .op-ps-12 { padding-inline-start: calc(var(--op-h) * 12); }
+
+  /* Rules are drawn inside the box, so the padding stays on the lattice. */
+  .op-rule-top { box-shadow: inset 0 1px 0 var(--op-border-divider); }
+  .op-rule-start { box-shadow: inset 1px 0 0 var(--op-border-divider); }
+
+  /* Running text keeps a readable measure inside wide panels. */
+  .op-measure { max-width: 72ch; }
+
+  .op-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .op-text-crit {
+    color: var(--op-status-critical-text);
+  }
+
+  .op-text-high {
+    color: var(--op-status-high-text);
+  }
+
+  .op-text-warn {
+    color: var(--op-status-warning-text);
+  }
+
+  .op-text-ok {
+    color: var(--op-status-ok-text);
+  }
+
+  .op-text-info {
+    color: var(--op-status-info-text);
+  }
+
+  /* High contrast: shapes and codes carry the status; selection uses the system colours. */
+  @media (forced-colors: active) {
+    :is(.op-status, .op-notice)::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    :is(.op-status, .op-notice) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    :is(.op-btn--primary, [aria-pressed="true"], .op-tabs > [aria-current="page"], input:checked) {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="submit"], [type="button"], [type="reset"]), select, textarea):focus {
+      outline: 2px solid Highlight;
+    }
+  }
+}

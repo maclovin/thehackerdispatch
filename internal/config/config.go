@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -18,6 +19,8 @@ type Config struct {
 	HTTPAddr           string
 	MasterPasswordFile string
 	LogLevel           slog.Level
+	// WebhooksAllowPrivate lets webhooks reach internal addresses and plain http.
+	WebhooksAllowPrivate bool
 }
 
 type OIDC struct {
@@ -78,6 +81,14 @@ func Load(getenv func(string) string) (Config, error) {
 		if err := cfg.LogLevel.UnmarshalText([]byte(raw)); err != nil {
 			errs = append(errs, fmt.Errorf("LOG_LEVEL must be debug, info, warn or error, got %q", raw))
 		}
+	}
+
+	if raw := getenv("WEBHOOKS_ALLOW_PRIVATE"); raw != "" {
+		v, err := strconv.ParseBool(raw)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("WEBHOOKS_ALLOW_PRIVATE must be true or false, got %q", raw))
+		}
+		cfg.WebhooksAllowPrivate = v
 	}
 
 	return cfg, errors.Join(errs...)

@@ -58,6 +58,7 @@ func TestLoadErrors(t *testing.T) {
 		{"short secrets key", map[string]string{"SECRETS_KEY": "c2hvcnQ="}, "SECRETS_KEY must be 32 bytes"},
 		{"partial oidc", map[string]string{"OIDC_ISSUER_URL": "https://sso/realms/x"}, "must be set together"},
 		{"bad log level", map[string]string{"LOG_LEVEL": "loud"}, "LOG_LEVEL must be"},
+		{"bad webhooks flag", map[string]string{"WEBHOOKS_ALLOW_PRIVATE": "maybe"}, "WEBHOOKS_ALLOW_PRIVATE must be"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -18,6 +18,7 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/notify"
 	"github.com/maclovin/thehackerdispatch/internal/prompts"
 	"github.com/maclovin/thehackerdispatch/internal/settings"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 const (
@@ -356,7 +357,10 @@ func (c *Curator) attach(ctx context.Context, tx pgx.Tx, storyID int64, status s
 		if err != nil {
 			return err
 		}
-		return notify.EnqueueReply(ctx, tx, storyID, updateID)
+		if err := notify.EnqueueReply(ctx, tx, storyID, updateID); err != nil {
+			return err
+		}
+		return webhooks.StoryUpdated(ctx, tx, updateID)
 	}
 	return nil
 }

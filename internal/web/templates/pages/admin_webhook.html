@@ -1,0 +1,63 @@
+{{define "content" -}}
+{{template "admin_nav" .}}
+{{with .Content -}}
+{{$id := .Webhook.ID}}
+<div class="op-rack">
+  <form class="op-panel op-mt-1" method="post" action="/admin/webhooks/{{$id}}">
+    <h1 class="op-panel__header op-lighten op-darken">Webhook: {{.Webhook.Name}}</h1>
+    {{template "webhook_form" .Form}}
+    <div class="op-cluster op-mt-1">
+      <button class="op-btn--primary" type="submit">Save</button>
+      <a class="op-btn" href="/admin/webhooks">All webhooks</a>
+    </div>
+  </form>
+
+  <section class="op-panel op-col-lg-6 op-mt-1">
+    <h2 class="op-panel__header op-lighten op-darken">Test and secret</h2>
+    <p class="op-hint op-mt-1">A test sends a <code>webhook.test</code> event now, even when the webhook is disabled. A new secret replaces the old one at once.</p>
+    <div class="op-cluster op-mt-1">
+      <button type="button" hx-post="/admin/webhooks/{{$id}}/test" hx-target="#test-result" hx-indicator="#test-result">Send test</button>
+      {{/* Plain form: it answers with a full page showing the new secret once. */}}
+      <form class="op-inline" method="post" action="/admin/webhooks/{{$id}}/secret">
+        <button type="submit">Rotate secret</button></form>
+      <span id="test-result"><span class="htmx-indicator op-hint">sending…</span></span>
+    </div>
+  </section>
+
+  <section class="op-panel op-col-lg-6 op-mt-1">
+    <h2 class="op-panel__header op-lighten op-darken">Delete</h2>
+    <p class="op-hint op-mt-1">Pending deliveries are dropped.</p>
+    <button class="op-mt-1" type="button" hx-post="/admin/webhooks/{{$id}}/delete"
+            hx-confirm="Delete the webhook {{.Webhook.Name}}?">Delete webhook</button>
+  </section>
+
+  <section class="op-panel op-mt-1">
+    <h2 class="op-panel__header op-lighten op-darken">Recent deliveries</h2>
+    {{if not .Deliveries -}}
+    <p class="op-empty op-mt-1">No deliveries yet.</p>
+    {{- else -}}
+    <div class="op-scroll op-mt-1">
+      <table class="op-table">
+        <thead>
+          <tr><th>ID</th><th>Event</th><th>Status</th><th>Attempts</th><th>Last answer</th><th>Created</th><th></th></tr>
+        </thead>
+        <tbody>
+          {{range .Deliveries -}}
+          <tr>
+            <td class="op-value">{{.ID}}</td>
+            <td><code>{{.Event}}</code></td>
+            <td>{{if and (eq .Status "pending") (eq .Attempts 0)}}<span class="op-hint">queued</span>{{else}}{{template "delivery_status" .Status}}{{end}}</td>
+            <td class="op-value">{{.Attempts}}</td>
+            <td>{{with .LastStatus}}HTTP {{.}}{{else}}{{.LastError}}{{end}}</td>
+            <td><span class="op-hint">{{since .CreatedAt}}</span></td>
+            <td class="actions">{{if eq .Status "failed"}}<form class="op-inline" method="post" action="/admin/webhooks/{{$id}}/deliveries/{{.ID}}/resend"><button type="submit">Resend</button></form>{{end}}</td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+    {{- end}}
+  </section>
+</div>
+{{- end}}
+{{- end}}

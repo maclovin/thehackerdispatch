@@ -25,3 +25,19 @@ htmx.onLoad((root) => {
     }
   }
 });
+
+// A webhook event group's box ticks or clears all its events.
+for (const group of document.querySelectorAll("[data-event-group]")) {
+  const all = group.querySelector("legend input");
+  const events = [...group.querySelectorAll("input[name=events]")];
+  const sync = () => {
+    const n = events.filter((e) => e.checked).length;
+    all.checked = n === events.length;
+    all.indeterminate = n > 0 && n < events.length;
+  };
+  all.addEventListener("change", () => {
+    for (const e of events) e.checked = all.checked;
+  });
+  for (const e of events) e.addEventListener("change", sync);
+  sync();
+}

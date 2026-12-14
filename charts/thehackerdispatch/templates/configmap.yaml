@@ -7,5 +7,6 @@ metadata:
 data:
   BASE_URL: {{ required "baseUrl is required" .Values.baseUrl | quote }}
   LOG_LEVEL: {{ .Values.logLevel | quote }}
+  WEBHOOKS_ALLOW_PRIVATE: {{ .Values.webhooks.allowPrivate | quote }}
   OIDC_ISSUER_URL: {{ .Values.oidc.issuerUrl | quote }}
   OIDC_CLIENT_ID: {{ .Values.oidc.clientId | quote }}

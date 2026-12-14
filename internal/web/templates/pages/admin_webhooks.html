@@ -1,0 +1,40 @@
+{{define "content" -}}
+{{template "admin_nav" .}}
+{{with .Content -}}
+<div class="op-rack">
+  <section class="op-panel op-mt-1">
+    <h1 class="op-panel__header op-lighten op-darken">Webhooks{{with .Webhooks}}<span class="op-panel__tag">{{len .}} webhooks</span>{{end}}</h1>
+    <p class="op-hint op-measure op-mt-1">Each webhook gets a signed POST for every event it subscribes to. Failed deliveries are retried for a few hours.</p>
+    {{if not .Webhooks -}}
+    <p class="op-empty op-mt-1">No webhooks yet.</p>
+    {{- else -}}
+    <div class="op-scroll op-mt-1">
+      <table class="op-table">
+        <thead>
+          <tr><th>Name</th><th>Host</th><th>Events</th><th>State</th><th>Last delivery</th></tr>
+        </thead>
+        <tbody>
+          {{range .Webhooks -}}
+          <tr>
+            <td><a href="/admin/webhooks/{{.ID}}">{{.Name}}</a></td>
+            <td><code>{{.Host}}</code></td>
+            <td>{{len .Events}}</td>
+            <td>{{if .Enabled}}enabled{{else}}<span class="op-hint">disabled</span>{{end}}</td>
+            <td>{{template "delivery_status" .LastStatus}}</td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+    {{- end}}
+  </section>
+
+  <form class="op-panel op-mt-1" method="post" action="/admin/webhooks">
+    <h2 class="op-panel__header op-lighten op-darken">Add a webhook</h2>
+    {{template "webhook_form" .Form}}
+    <p class="op-hint op-mt-1">The signing secret is shown once, after you add the webhook.</p>
+    <button class="op-btn--primary op-mt-1" type="submit">Add webhook</button>
+  </form>
+</div>
+{{- end}}
+{{- end}}

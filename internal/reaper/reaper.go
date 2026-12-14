@@ -24,6 +24,7 @@ var rules = []struct {
 	{"expired stories", "DELETE FROM stories WHERE expires_at < now()"},
 	{"stories queued on earlier days", "DELETE FROM stories WHERE status = 'queued' AND created_at < date_trunc('day', now())"},
 	{"Slack messages done over 7 days ago", "DELETE FROM slack_outbox WHERE status <> 'pending' AND created_at < now() - interval '7 days'"},
+	{"webhook deliveries done over 7 days ago", "DELETE FROM webhook_deliveries WHERE status <> 'pending' AND created_at < now() - interval '7 days'"},
 	{"pacing arrivals older than 4 weeks", "DELETE FROM pacing_arrivals WHERE arrived_at < now() - interval '28 days'"},
 	{"raw items older than 48h", "DELETE FROM raw_items WHERE fetched_at < now() - interval '48 hours'"},
 	{"expired sessions", "DELETE FROM sessions WHERE expires_at < now()"},

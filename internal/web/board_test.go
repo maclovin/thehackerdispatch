@@ -124,7 +124,7 @@ func TestAdminLLMAndSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	settingsForm := url.Values{"poll_interval_minutes": {"30"}, "ttl_days": {"1"}, "daily_cap": {"5"}, "min_score": {"60"}, "min_gap_minutes": {"45"},
-		"allowed_domains": {"example.com, @Example.org"}, "session_lifetime_hours": {"8"}, "max_failed_logins": {"3"},
+		"restrict_domains": {"on"}, "allowed_domains": {"example.com\n@Example.org"}, "session_lifetime_hours": {"8"}, "max_failed_logins": {"3"},
 		"login_wait_minutes": {"10"}, "display_name": {"MyInc News"}, "primary_color": {"#123456"},
 		"link_color_light": {"#0000ee"}, "visited_color_light": {"#551a8b"}, "link_color_dark": {"#8ab4f8"},
 		"visited_color_dark": {"#c58af9"}}
@@ -135,6 +135,15 @@ func TestAdminLLMAndSettings(t *testing.T) {
 	bad.Set("primary_color", "red;}")
 	if rec := do(t, h, request{method: http.MethodPost, path: "/admin/settings", cookie: admin, form: bad}); rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("invalid color accepted: status = %d", rec.Code)
+	}
+	bad.Set("primary_color", "#123456")
+	bad.Set("allowed_domains", "example.com\nnot a domain")
+	if rec := do(t, h, request{method: http.MethodPost, path: "/admin/settings", cookie: admin, form: bad}); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("invalid domain accepted: status = %d", rec.Code)
+	}
+	bad.Set("allowed_domains", "")
+	if rec := do(t, h, request{method: http.MethodPost, path: "/admin/settings", cookie: admin, form: bad}); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("restriction without domains accepted: status = %d", rec.Code)
 	}
 	rec = do(t, h, request{method: http.MethodPost, path: "/admin/settings", cookie: admin, form: settingsForm})
 	if rec.Code != http.StatusSeeOther {
@@ -151,7 +160,7 @@ func TestAdminLLMAndSettings(t *testing.T) {
 	}
 	authSettings, _ := srv.Settings.Auth(ctx)
 	brand, _ := srv.Settings.Branding(ctx)
-	if !slices.Equal(authSettings.AllowedEmailDomains, []string{"example.com", "example.org"}) ||
+	if !authSettings.RestrictEmailDomains || !slices.Equal(authSettings.AllowedEmailDomains, []string{"example.com", "example.org"}) ||
 		authSettings.SessionLifetimeHours != 8 || brand.DisplayName != "MyInc News" || brand.PrimaryColor != "#123456" {
 		t.Errorf("auth or branding not saved: %+v %+v", authSettings, brand)
 	}

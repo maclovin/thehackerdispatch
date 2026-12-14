@@ -24,6 +24,7 @@ var ssoErrors = map[string]string{
 	"sso_unverified": "Your email isn't verified in the company's identity provider.",
 	"sso_local":      "This email signs in with a password, not with SSO.",
 	"sso_banned":     "This account is blocked.",
+	"sso_no_account": "There's no account for this email. Ask an admin to create one.",
 }
 
 type ssoState struct {
@@ -117,6 +118,8 @@ func (s *Server) handleSSOCallback(w http.ResponseWriter, r *http.Request) {
 		fail("sso_local", err)
 	case errors.Is(err, auth.ErrBanned):
 		fail("sso_banned", err)
+	case errors.Is(err, auth.ErrNoAccount):
+		fail("sso_no_account", err)
 	case err != nil:
 		fail("sso_failed", err)
 	default:

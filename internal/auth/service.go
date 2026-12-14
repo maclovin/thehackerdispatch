@@ -102,23 +102,39 @@ func (s *Service) Login(ctx context.Context, login, password, ip, userAgent stri
 		s.logger.Error("load auth settings, using defaults", "err", err)
 	}
 
+	// Attempts are counted per login and address, known or not: a wait can't be
+	// forced on someone from elsewhere, and doesn't reveal which accounts exist.
+	key := truncate(login, 320)
+	var locked bool
+	err = s.pool.QueryRow(ctx, "SELECT coalesce(locked_until > now(), false) FROM login_attempts WHERE login = $1 AND ip = $2",
+		key, ip).Scan(&locked)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, fmt.Errorf("load login attempts: %w", err)
+	}
+	if locked {
+		s.recordLogin(ctx, 0, login, "login.failure", "waiting after failed attempts")
+		return Session{}, ErrTooManyAttempts
+	}
+
 	var (
 		id          int64
 		email       string
 		hash        string
-		lockedUntil *time.Time
 		tempExpires *time.Time
 		mustRotate  bool
 		isMaster    bool
 	)
 	err = s.pool.QueryRow(ctx, `
-		SELECT id, coalesce(email, ''), password_hash, locked_until, password_temp_expires_at, must_rotate, is_master
+		SELECT id, coalesce(email, ''), password_hash, password_temp_expires_at, must_rotate, is_master
 		FROM users
 		WHERE auth_mode = 'local' AND banned_at IS NULL AND password_hash IS NOT NULL
 		  AND ((is_master AND $1 = $2) OR email = $1)`,
-		login, MasterNickname).Scan(&id, &email, &hash, &lockedUntil, &tempExpires, &mustRotate, &isMaster)
+		login, MasterNickname).Scan(&id, &email, &hash, &tempExpires, &mustRotate, &isMaster)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_, _ = VerifyPassword(password, s.dummyHash)
+		if err := s.countFailure(ctx, key, ip, cfg); err != nil {
+			return Session{}, err
+		}
 		s.recordLogin(ctx, 0, login, "login.failure", "unknown account")
 		return Session{}, ErrInvalidCredentials
 	}
@@ -126,27 +142,13 @@ func (s *Service) Login(ctx context.Context, login, password, ip, userAgent stri
 		return Session{}, fmt.Errorf("load account: %w", err)
 	}
 
-	if lockedUntil != nil && time.Now().Before(*lockedUntil) {
-		s.recordLogin(ctx, id, login, "login.failure", "waiting after failed attempts")
-		return Session{}, ErrTooManyAttempts
-	}
-
 	ok, err := VerifyPassword(password, hash)
 	if err != nil {
 		return Session{}, fmt.Errorf("verify password: %w", err)
 	}
 	if !ok {
-		var failures int
-		err := s.pool.QueryRow(ctx,
-			"UPDATE users SET failed_logins = failed_logins + 1 WHERE id = $1 RETURNING failed_logins", id).Scan(&failures)
-		if err != nil {
-			return Session{}, fmt.Errorf("count failed login: %w", err)
-		}
-		if failures >= cfg.MaxFailedLogins {
-			if _, err := s.pool.Exec(ctx, "UPDATE users SET failed_logins = 0, locked_until = $2 WHERE id = $1",
-				id, time.Now().Add(cfg.LoginWait())); err != nil {
-				return Session{}, fmt.Errorf("start login wait: %w", err)
-			}
+		if err := s.countFailure(ctx, key, ip, cfg); err != nil {
+			return Session{}, err
 		}
 		s.recordLogin(ctx, id, login, "login.failure", "wrong password")
 		return Session{}, ErrInvalidCredentials
@@ -162,9 +164,11 @@ func (s *Service) Login(ctx context.Context, login, password, ip, userAgent stri
 		return Session{}, ErrTempPasswordExpired
 	}
 
-	if _, err := s.pool.Exec(ctx,
-		"UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1", id); err != nil {
+	if _, err := s.pool.Exec(ctx, "UPDATE users SET last_login_at = now() WHERE id = $1", id); err != nil {
 		return Session{}, fmt.Errorf("record login: %w", err)
+	}
+	if _, err := s.pool.Exec(ctx, "DELETE FROM login_attempts WHERE login = $1 AND ip = $2", key, ip); err != nil {
+		return Session{}, fmt.Errorf("clear login attempts: %w", err)
 	}
 	session, err := s.createSession(ctx, id, ip, userAgent, cfg.SessionLifetime())
 	if err != nil {
@@ -245,6 +249,22 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 func hashToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
+}
+
+func (s *Service) countFailure(ctx context.Context, login, ip string, cfg settings.Auth) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO login_attempts (login, ip, failures) VALUES ($1, $2, 1)
+		ON CONFLICT (login, ip) DO UPDATE SET failures = login_attempts.failures + 1, updated_at = now()`, login, ip)
+	if err != nil {
+		return fmt.Errorf("count failed login: %w", err)
+	}
+	_, err = s.pool.Exec(ctx, `
+		UPDATE login_attempts SET failures = 0, locked_until = $4
+		WHERE login = $1 AND ip = $2 AND failures >= $3`, login, ip, cfg.MaxFailedLogins, time.Now().Add(cfg.LoginWait()))
+	if err != nil {
+		return fmt.Errorf("start login wait: %w", err)
+	}
+	return nil
 }
 
 func truncate(s string, n int) string {

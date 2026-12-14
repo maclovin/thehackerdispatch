@@ -156,10 +156,21 @@ func TestAdminCreatesAccountAndPasswordRotation(t *testing.T) {
 	if rec := do(t, h, request{path: "/", cookie: dave}); rec.Header().Get("Location") != "/account/password" {
 		t.Errorf("must rotate first: %s", rec.Header().Get("Location"))
 	}
-	rec = do(t, h, request{method: http.MethodPost, path: "/account/password", cookie: dave})
-	own := between(rec.Body.String(), "<tr><th>Password</th><td><code>", "</code>")
-	if len(own) != 24 || own == temp {
-		t.Fatalf("rotation didn't show a new password")
+	const own = "dave's own long passphrase"
+	mismatch := url.Values{"password": {own}, "confirm": {own + "!"}}
+	if rec := do(t, h, request{method: http.MethodPost, path: "/account/password", cookie: dave, form: mismatch}); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("mismatched confirmation accepted: status = %d", rec.Code)
+	}
+	short := url.Values{"password": {"short"}, "confirm": {"short"}}
+	if rec := do(t, h, request{method: http.MethodPost, path: "/account/password", cookie: dave, form: short}); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("short password accepted: status = %d", rec.Code)
+	}
+	rec = do(t, h, request{method: http.MethodPost, path: "/account/password", cookie: dave, form: url.Values{"password": {own}, "confirm": {own}}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("choosing a password: status = %d", rec.Code)
+	}
+	if rec := do(t, h, request{method: http.MethodPost, path: "/login", form: url.Values{"login": {"dave@example.com"}, "password": {own}}}); rec.Code != http.StatusSeeOther {
+		t.Errorf("dave can't sign in with the chosen password: status = %d", rec.Code)
 	}
 	if rec := do(t, h, request{path: "/", cookie: dave}); rec.Header().Get("Location") != "/account" {
 		t.Errorf("after rotating, dave still needs a nickname: %s", rec.Header().Get("Location"))

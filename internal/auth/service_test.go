@@ -21,7 +21,7 @@ func newTestService(t *testing.T) (*Service, *pgxpool.Pool, int64) {
 	t.Helper()
 	pool := storetest.New(t)
 	st := settings.New(pool)
-	if err := st.SetAuth(context.Background(), settings.Auth{AllowedEmailDomains: []string{"example.com"}}, audit.Actor{Label: "test"}); err != nil {
+	if err := st.SetAuth(context.Background(), settings.Auth{RestrictEmailDomains: true, AllowedEmailDomains: []string{"example.com"}}, audit.Actor{Label: "test"}); err != nil {
 		t.Fatal(err)
 	}
 	svc, err := NewService(pool, st, filepath.Join(t.TempDir(), "master-password"), discard)
@@ -79,25 +79,35 @@ func TestLoginFailures(t *testing.T) {
 	}
 
 	for i := range 5 {
-		if _, err := svc.Login(ctx, "alice@example.com", "wrong", "", ""); !errors.Is(err, ErrInvalidCredentials) {
+		if _, err := svc.Login(ctx, "alice@example.com", "wrong", "203.0.113.1", ""); !errors.Is(err, ErrInvalidCredentials) {
 			t.Fatalf("failure %d: err = %v", i+1, err)
 		}
 	}
-	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); !errors.Is(err, ErrTooManyAttempts) {
+	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "203.0.113.1", ""); !errors.Is(err, ErrTooManyAttempts) {
 		t.Fatalf("right password during the wait: err = %v, want ErrTooManyAttempts", err)
 	}
+	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "203.0.113.2", ""); err != nil {
+		t.Fatalf("another address must not wait: %v", err)
+	}
 
-	storetest.MustExec(t, pool, "UPDATE users SET locked_until = now() - interval '1 second'")
-	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); err != nil {
+	storetest.MustExec(t, pool, "UPDATE login_attempts SET locked_until = now() - interval '1 second'")
+	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "203.0.113.1", ""); err != nil {
 		t.Fatalf("login after the wait: %v", err)
 	}
-
-	var failures int
-	if err := pool.QueryRow(ctx, "SELECT failed_logins FROM users WHERE email = 'alice@example.com'").Scan(&failures); err != nil {
+	var rows int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM login_attempts WHERE login = 'alice@example.com'").Scan(&rows); err != nil {
 		t.Fatal(err)
 	}
-	if failures != 0 {
-		t.Errorf("failed_logins = %d after a successful login, want 0", failures)
+	if rows != 0 {
+		t.Errorf("%d login_attempts rows after a successful login, want 0", rows)
+	}
+
+	// Unknown accounts wait too, so the wait doesn't reveal which accounts exist.
+	for range 5 {
+		_, _ = svc.Login(ctx, "ghost@example.com", "wrong", "203.0.113.1", "")
+	}
+	if _, err := svc.Login(ctx, "ghost@example.com", "wrong", "203.0.113.1", ""); !errors.Is(err, ErrTooManyAttempts) {
+		t.Errorf("unknown account after failures: err = %v, want ErrTooManyAttempts", err)
 	}
 }
 

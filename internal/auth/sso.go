@@ -18,6 +18,7 @@ var (
 	ErrEmailNotVerified = errors.New("your email isn't verified in the company's identity provider")
 	ErrLocalAccount     = errors.New("this email signs in with a password, not with SSO")
 	ErrBanned           = errors.New("this account is blocked")
+	ErrNoAccount        = errors.New("there's no account for this email")
 )
 
 type SSO struct {
@@ -126,6 +127,10 @@ func (s *Service) LoginSSO(ctx context.Context, c Claims, ip, userAgent string) 
 			ORDER BY sso_subject IS NULL LIMIT 1`, c.Subject, email).Scan(&id, &mode, &banned)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
+			// Without a domain limit, anyone the provider verifies would get in.
+			if !cfg.RestrictEmailDomains {
+				return ErrNoAccount
+			}
 			err = tx.QueryRow(ctx, `
 				INSERT INTO users (auth_mode, email, sso_subject, real_name) VALUES ('sso', $1, $2, $3) RETURNING id`,
 				email, c.Subject, truncate(c.Name, 100)).Scan(&id)

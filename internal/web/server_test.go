@@ -43,7 +43,7 @@ func newTestServer(t *testing.T) *Server {
 	t.Helper()
 	pool := storetest.New(t)
 	st := settings.New(pool)
-	if err := st.SetAuth(context.Background(), settings.Auth{AllowedEmailDomains: []string{"example.com"}}, audit.Actor{Label: "test"}); err != nil {
+	if err := st.SetAuth(context.Background(), settings.Auth{RestrictEmailDomains: true, AllowedEmailDomains: []string{"example.com"}}, audit.Actor{Label: "test"}); err != nil {
 		t.Fatal(err)
 	}
 	authService, err := auth.NewService(pool, st, t.TempDir()+"/master-password", discard)
@@ -247,10 +247,37 @@ func TestSafeNext(t *testing.T) {
 		"https://evil.example": "/",
 		"//evil.example":       "/",
 		`/\evil.example`:       "/",
+		"/\t/evil.example":     "/",
+		"/\n/evil.example":     "/",
+		"/\r/evil.example":     "/",
 	}
 	for in, want := range tests {
 		if got := safeNext(in); got != want {
 			t.Errorf("safeNext(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	tests := []struct {
+		remote, fwd, want string
+	}{
+		{"203.0.113.9:1234", "", "203.0.113.9"},
+		{"203.0.113.9:1234", "198.51.100.1", "203.0.113.9"},
+		{"10.0.0.2:1234", "", "10.0.0.2"},
+		{"10.0.0.2:1234", "198.51.100.1", "198.51.100.1"},
+		{"10.0.0.2:1234", "1.2.3.4, 198.51.100.1, 10.0.0.7", "198.51.100.1"},
+		{"10.0.0.2:1234", "192.168.1.5", "192.168.1.5"},
+		{"10.0.0.2:1234", "not-an-ip", "10.0.0.2"},
+	}
+	for _, tt := range tests {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = tt.remote
+		if tt.fwd != "" {
+			r.Header.Set("X-Forwarded-For", tt.fwd)
+		}
+		if got := clientIP(r); got != tt.want {
+			t.Errorf("clientIP(%s, %q) = %q, want %q", tt.remote, tt.fwd, got, tt.want)
 		}
 	}
 }

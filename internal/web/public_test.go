@@ -92,6 +92,7 @@ func TestSubmitStory(t *testing.T) {
 	}
 
 	exec("UPDATE users SET can_post = true WHERE email = $1", testEmail)
+	exec("INSERT INTO webhooks (name, url, secret, events) VALUES ('w', 'https://hooks.example', '', '{story.published,comment.created}')")
 	exec("INSERT INTO notification_channels (name, slack_channel) VALUES ('News', '#news')")
 	exec("UPDATE sections SET notification_channel_id = (SELECT id FROM notification_channels) WHERE id = 1")
 	if rec := do(t, h, request{path: "/submit", cookie: alice}); rec.Code != http.StatusOK {
@@ -128,6 +129,11 @@ func TestSubmitStory(t *testing.T) {
 	var queued int
 	if err := srv.Pool.QueryRow(ctx, "SELECT count(*) FROM slack_outbox").Scan(&queued); err != nil || queued != 1 {
 		t.Errorf("slack_outbox rows = %d, want 1 (err=%v)", queued, err)
+	}
+	do(t, h, request{method: http.MethodPost, path: story + "/comments", cookie: alice, form: url.Values{"body": {"First"}}})
+	var hooked int
+	if err := srv.Pool.QueryRow(ctx, "SELECT count(DISTINCT event) FROM webhook_deliveries").Scan(&hooked); err != nil || hooked != 2 {
+		t.Errorf("webhook events queued = %d, want story.published and comment.created (err=%v)", hooked, err)
 	}
 
 	rec := do(t, h, request{method: http.MethodPost, path: "/submit", cookie: alice, form: url.Values{

@@ -1,6 +1,7 @@
 package fetch
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -23,12 +24,13 @@ type Options struct {
 	UserAgent string
 	Timeout   time.Duration
 	MaxBytes  int64
-	// AllowPrivate disables the address check. Only for tests against local servers.
+	// AllowPrivate disables the address check.
 	AllowPrivate bool
 }
 
 type Client struct {
 	http      *http.Client
+	post      *http.Client
 	userAgent string
 	maxBytes  int64
 }
@@ -65,6 +67,13 @@ func New(opts Options) *Client {
 		ForceAttemptHTTP2:     true,
 	}
 	return &Client{
+		post: &http.Client{
+			Transport: transport,
+			Timeout:   opts.Timeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
 		http: &http.Client{
 			Transport: transport,
 			Timeout:   opts.Timeout,
@@ -84,6 +93,15 @@ func New(opts Options) *Client {
 }
 
 func (c *Client) Get(ctx context.Context, rawURL string, header http.Header) (*Response, error) {
+	return c.send(ctx, c.http, http.MethodGet, rawURL, header, nil)
+}
+
+// Post doesn't follow redirects.
+func (c *Client) Post(ctx context.Context, rawURL string, header http.Header, body []byte) (*Response, error) {
+	return c.send(ctx, c.post, http.MethodPost, rawURL, header, bytes.NewReader(body))
+}
+
+func (c *Client) send(ctx context.Context, client *http.Client, method, rawURL string, header http.Header, reqBody io.Reader) (*Response, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse url: %w", err)
@@ -91,7 +109,7 @@ func (c *Client) Get(ctx context.Context, rawURL string, header http.Header) (*R
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return nil, ErrScheme
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), reqBody)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +117,7 @@ func (c *Client) Get(ctx context.Context, rawURL string, header http.Header) (*R
 	for k, v := range header {
 		req.Header[k] = v
 	}
-	resp, err := c.http.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

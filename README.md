@@ -9,6 +9,7 @@ Your internal hub for external news, advisories, and key publications.
 - **Discussion.** Threaded comments, ranked by votes. People you allow can post stories too.
 - **Fresh by design.** Every post, thread, and vote is deleted after a configurable time.
 - **Slack alerts** per section, with updates as thread replies.
+- **Webhooks:** signed POSTs for the events you choose, from new stories to sign-ins and admin changes.
 - **Any LLM provider:** Anthropic, OpenAI, or any OpenAI-compatible API (Gemini included), with fallbacks.
 - **Sign-in** with SSO through OpenID Connect (tested with Keycloak) or local accounts, optionally limited to company email domains. The board can be public to read.
 - **White-label:** display name and colors, light and dark themes.
@@ -49,7 +50,7 @@ See [Deployment](docs/deployment.md#kubernetes) for the full steps, the database
 - [Configuration](docs/configuration.md): environment variables and SSO
 - [Deployment](docs/deployment.md): Kubernetes, secrets, operations
 - [Development](docs/development.md): running locally, tests, code, releases
-- [Architecture](docs/architecture.md): how it works, security
+- [Architecture](docs/architecture.md): how it works, webhooks, security
 
 ## License
 

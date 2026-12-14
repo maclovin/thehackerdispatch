@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/maclovin/thehackerdispatch/internal/audit"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 var (
@@ -138,8 +139,10 @@ func (s *Store) Add(ctx context.Context, userID, storyID, parentID int64, body s
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, "UPDATE stories SET comment_count = comment_count + 1 WHERE id = $1", storyID)
-		return err
+		if _, err := tx.Exec(ctx, "UPDATE stories SET comment_count = comment_count + 1 WHERE id = $1", storyID); err != nil {
+			return err
+		}
+		return webhooks.CommentCreated(ctx, tx, id)
 	})
 	return id, err
 }

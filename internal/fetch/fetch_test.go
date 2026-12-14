@@ -3,6 +3,7 @@ package fetch
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -89,5 +90,36 @@ func TestGet(t *testing.T) {
 	}
 	if _, err := c.Get(ctx, "ftp://example.com/x", nil); !errors.Is(err, ErrScheme) {
 		t.Errorf("ftp URL: err = %v, want ErrScheme", err)
+	}
+}
+
+func TestPost(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/hook":
+			body, _ := io.ReadAll(r.Body)
+			got = r.Method + " " + r.Header.Get("X-Test") + " " + string(body)
+			w.WriteHeader(http.StatusNoContent)
+		case "/moved":
+			http.Redirect(w, r, "/hook", http.StatusTemporaryRedirect)
+		}
+	}))
+	defer srv.Close()
+	ctx := context.Background()
+
+	if _, err := New(Options{}).Post(ctx, srv.URL+"/hook", nil, nil); !errors.Is(err, ErrBlockedAddress) {
+		t.Fatalf("private address: err = %v, want ErrBlockedAddress", err)
+	}
+
+	c := New(Options{AllowPrivate: true})
+	resp, err := c.Post(ctx, srv.URL+"/hook", http.Header{"X-Test": {"yes"}}, []byte(`{"a":1}`))
+	if err != nil || resp.StatusCode != http.StatusNoContent || got != `POST yes {"a":1}` {
+		t.Fatalf("Post = %v, %v; server got %q", resp, err, got)
+	}
+	got = ""
+	resp, err = c.Post(ctx, srv.URL+"/moved", nil, []byte("x"))
+	if err != nil || resp.StatusCode != http.StatusTemporaryRedirect || got != "" {
+		t.Errorf("redirect: status = %v, err = %v, followed = %v", resp, err, got != "")
 	}
 }

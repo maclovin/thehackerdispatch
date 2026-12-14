@@ -15,6 +15,7 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/audit"
 	"github.com/maclovin/thehackerdispatch/internal/notify"
 	"github.com/maclovin/thehackerdispatch/internal/settings"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 const (
@@ -115,6 +116,9 @@ func Submit(ctx context.Context, pool *pgxpool.Pool, content settings.Content, a
 			return err
 		}
 		if err := notify.EnqueuePost(ctx, tx, id); err != nil {
+			return err
+		}
+		if err := webhooks.StoryPublished(ctx, tx, id); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, actor.Entry("story.submitted", fmt.Sprintf("story:%d", id), map[string]any{"url": in.URL}))

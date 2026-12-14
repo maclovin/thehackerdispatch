@@ -25,6 +25,7 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/settings"
 	"github.com/maclovin/thehackerdispatch/internal/sources"
 	"github.com/maclovin/thehackerdispatch/internal/store/storetest"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 var discard = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -70,12 +71,13 @@ func newTestServer(t *testing.T) *Server {
 		LLM: llm.NewStore(pool, box, discard, func(context.Context, string, string, string) (llm.Provider, error) {
 			return okModel{}, nil
 		}),
-		Prompts: prompts.New(pool),
-		Discuss: discuss.New(pool),
-		Notify:  notify.New(pool, st, nil, base, discard),
-		Box:     box,
-		BaseURL: base,
-		Build:   BuildInfo{Version: "v1.2.3", Commit: "abc123"},
+		Prompts:  prompts.New(pool),
+		Discuss:  discuss.New(pool),
+		Notify:   notify.New(pool, st, nil, base, discard),
+		Webhooks: webhooks.New(pool, box, fetch.New(fetch.Options{UserAgent: "test", AllowPrivate: true}), base, true, discard),
+		Box:      box,
+		BaseURL:  base,
+		Build:    BuildInfo{Version: "v1.2.3", Commit: "abc123"},
 	})
 	if err != nil {
 		t.Fatalf("NewServer: %v", err)

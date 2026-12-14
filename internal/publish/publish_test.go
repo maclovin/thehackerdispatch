@@ -157,6 +157,19 @@ func TestPublishQueuesTheSlackAlert(t *testing.T) {
 	}
 }
 
+func TestPublishQueuesWebhooks(t *testing.T) {
+	pub, pool := setup(t, &writer{}, settings.Content{})
+	storetest.MustExec(t, pool, `INSERT INTO webhooks (name, url, secret, events) VALUES ('w', 'https://hooks.example', '', '{story.published}')`)
+	id := addStory(t, pool, "Hooked", "https://example.invalid/1", 90, "normal")
+	if err := pub.Publish(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM webhook_deliveries WHERE event = 'story.published'").Scan(&n); err != nil || n != 1 {
+		t.Errorf("story.published deliveries = %d, want 1 (err=%v)", n, err)
+	}
+}
+
 func TestFallbackWhenModelFails(t *testing.T) {
 	pub, pool := setup(t, &writer{broken: true}, settings.DefaultContent())
 	id := addStory(t, pool, "Feed title", "https://example.invalid/x", 90, "normal")

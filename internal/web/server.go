@@ -22,6 +22,7 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/secretbox"
 	"github.com/maclovin/thehackerdispatch/internal/settings"
 	"github.com/maclovin/thehackerdispatch/internal/sources"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 //go:embed templates static
@@ -43,6 +44,7 @@ type Deps struct {
 	Prompts  *prompts.Store
 	Discuss  *discuss.Store
 	Notify   *notify.Notifier
+	Webhooks *webhooks.Service
 	SSO      *auth.SSO
 	Box      *secretbox.Box
 	BaseURL  *url.URL
@@ -91,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	s.addAdminSettingsRoutes(mux)
 	s.addAdminSectionRoutes(mux)
 	s.addAdminChannelRoutes(mux)
+	s.addAdminWebhookRoutes(mux)
 
 	// CSRF protection from the browser's Sec-Fetch-Site and Origin headers; no tokens needed.
 	cop := http.NewCrossOriginProtection()

@@ -34,6 +34,7 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/sources"
 	"github.com/maclovin/thehackerdispatch/internal/store"
 	"github.com/maclovin/thehackerdispatch/internal/web"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 var (
@@ -114,6 +115,12 @@ func serve(ctx context.Context, args []string, getenv func(string) string, stdou
 	if err != nil {
 		return err
 	}
+	hooks := webhooks.New(pool, box, fetch.New(fetch.Options{
+		UserAgent:    "TheHackerDispatch-Webhook",
+		Timeout:      10 * time.Second,
+		MaxBytes:     64 << 10,
+		AllowPrivate: cfg.WebhooksAllowPrivate,
+	}), cfg.BaseURL, cfg.WebhooksAllowPrivate, logger)
 	llmStore := llm.NewStore(pool, box, logger, nil)
 	ingester := ingest.New(pool, fetcher, logger)
 	promptStore := prompts.New(pool)
@@ -140,6 +147,7 @@ func serve(ctx context.Context, args []string, getenv func(string) string, stdou
 		Prompts:  promptStore,
 		Discuss:  discuss.New(pool),
 		Notify:   notifier,
+		Webhooks: hooks,
 		SSO:      sso,
 		Box:      box,
 		BaseURL:  cfg.BaseURL,
@@ -203,6 +211,9 @@ func serve(ctx context.Context, args []string, getenv func(string) string, stdou
 						if err := jobs.RunSoon(ctx, pool, notify.JobName); err != nil {
 							logger.Warn("schedule Slack delivery", "err", err)
 						}
+						if err := jobs.RunSoon(ctx, pool, webhooks.JobName); err != nil {
+							logger.Warn("schedule webhook delivery", "err", err)
+						}
 					}
 					return err
 				},
@@ -214,6 +225,17 @@ func serve(ctx context.Context, args []string, getenv func(string) string, stdou
 					n, err := notifier.RunOnce(ctx)
 					if n > 0 {
 						logger.Info("Slack messages sent", "messages", n)
+					}
+					return err
+				},
+			},
+			{
+				Name:     webhooks.JobName,
+				Interval: func(context.Context) time.Duration { return time.Minute },
+				Run: func(ctx context.Context) error {
+					n, err := hooks.RunOnce(ctx)
+					if n > 0 {
+						logger.Info("webhooks sent", "deliveries", n)
 					}
 					return err
 				},

@@ -23,6 +23,10 @@ postgresql:
 
 logLevel: info
 
+webhooks:
+  # Lets webhooks reach internal addresses and plain http.
+  allowPrivate: false
+
 # Also needs OIDC_CLIENT_SECRET in the Secret.
 oidc:
   issuerUrl: ""

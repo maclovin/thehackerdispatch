@@ -1,0 +1,24 @@
+{{define "webhook_form" -}}
+{{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<div class="op-grid">
+  <label class="op-col-lg-6 op-mt-1">Name <span class="op-hint op-mt-half">Shown in this panel.</span>
+    <input class="op-mt-half" type="text" name="name" value="{{.Input.Name}}" maxlength="60" required>
+  </label>
+  <label class="op-col-lg-6 op-mt-1">URL <span class="op-hint op-mt-half">{{if .AllowPrivate}}Any http or https address, internal ones included.{{else}}A public https address.{{end}}</span>
+    <input class="op-value op-mt-half" type="url" name="url" value="{{.Input.URL}}" maxlength="2048" required>
+  </label>
+</div>
+<label class="op-check op-mt-2"><input type="checkbox" name="enabled"{{if .Input.Enabled}} checked{{end}}> Enabled</label>
+<div class="op-grid">
+  {{range .Groups -}}
+  <fieldset class="op-stack op-col-lg-3 op-mt-2" data-event-group>
+    <legend><label class="op-check"><input type="checkbox"> <strong>{{.Name}}</strong></label></legend>
+    {{range .Events}}<label class="op-check"><input type="checkbox" name="events" value="{{.}}"{{if index $.Selected .}} checked{{end}}> <code>{{.}}</code></label>{{end}}
+  </fieldset>
+  {{- end}}
+</div>
+{{- end}}
+
+{{define "delivery_status" -}}
+{{if eq . "sent"}}sent{{else if eq . "pending"}}<span class="op-text-warn">failing, retrying</span>{{else if eq . "failed"}}<span class="op-text-crit">failed</span>{{else}}<span class="op-hint">none yet</span>{{end}}
+{{- end}}

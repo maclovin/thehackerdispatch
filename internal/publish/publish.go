@@ -21,6 +21,7 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/notify"
 	"github.com/maclovin/thehackerdispatch/internal/prompts"
 	"github.com/maclovin/thehackerdispatch/internal/settings"
+	"github.com/maclovin/thehackerdispatch/internal/webhooks"
 )
 
 const Stage = "writing"
@@ -127,7 +128,10 @@ func (p *Publisher) publish(ctx context.Context, id int64, stage settings.LLMSta
 		if err != nil {
 			return err
 		}
-		return notify.EnqueuePost(ctx, tx, id)
+		if err := notify.EnqueuePost(ctx, tx, id); err != nil {
+			return err
+		}
+		return webhooks.StoryPublished(ctx, tx, id)
 	})
 	if err != nil {
 		return fmt.Errorf("save post: %w", err)

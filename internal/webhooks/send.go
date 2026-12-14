@@ -34,7 +34,20 @@ type due struct {
 	Attempts  int
 }
 
+// RunOnce sends due deliveries in batches until none are left.
 func (s *Service) RunOnce(ctx context.Context) (int, error) {
+	total := 0
+	for {
+		sent, more, err := s.sendBatch(ctx)
+		total += sent
+		if err != nil || !more {
+			return total, err
+		}
+	}
+}
+
+// sendBatch reports more when the batch was full.
+func (s *Service) sendBatch(ctx context.Context) (int, bool, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT d.id, d.webhook_id, d.event, w.url, w.secret,
 		       CASE WHEN d.payload ? 'story'
@@ -46,33 +59,33 @@ func (s *Service) RunOnce(ctx context.Context) (int, error) {
 		ORDER BY d.id
 		LIMIT $1`, perRun, s.baseURL.String())
 	if err != nil {
-		return 0, fmt.Errorf("list due deliveries: %w", err)
+		return 0, false, fmt.Errorf("list due deliveries: %w", err)
 	}
 	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[due])
 	if err != nil {
-		return 0, fmt.Errorf("list due deliveries: %w", err)
+		return 0, false, fmt.Errorf("list due deliveries: %w", err)
 	}
 	sent := 0
 	for _, d := range list {
 		status, err := s.send(ctx, d)
 		if ctx.Err() != nil {
-			return sent, ctx.Err()
+			return sent, false, ctx.Err()
 		}
 		if err != nil {
 			s.logger.Warn("webhook delivery failed", "webhook", d.WebhookID, "delivery", d.ID, "attempt", d.Attempts+1, "err", err)
 			if err := s.retry(ctx, d, status, err); err != nil {
-				return sent, err
+				return sent, false, err
 			}
 			continue
 		}
 		if _, err := s.pool.Exec(ctx, `
 			UPDATE webhook_deliveries SET status = 'sent', sent_at = now(), attempts = attempts + 1, last_status = $2, last_error = ''
 			WHERE id = $1`, d.ID, status); err != nil {
-			return sent, fmt.Errorf("record sent delivery: %w", err)
+			return sent, false, fmt.Errorf("record sent delivery: %w", err)
 		}
 		sent++
 	}
-	return sent, nil
+	return sent, len(list) == perRun, nil
 }
 
 // Test sends a webhook.test event right away and returns the HTTP status.

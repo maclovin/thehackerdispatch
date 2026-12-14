@@ -39,34 +39,26 @@ func RunSoon(ctx context.Context, pool *pgxpool.Pool, name string) error {
 }
 
 func RunIfDue(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, job Job) error {
-	conn, err := pool.Acquire(ctx)
+	if ok, err := due(ctx, pool, job); err != nil || !ok {
+		return err
+	}
+	// The lock is held through Run on its own connection, outside the pool: on pooled
+	// ones, jobs running together could take the whole pool and wait for it forever.
+	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig.Copy())
 	if err != nil {
 		return err
 	}
-	defer conn.Release()
+	defer conn.Close(context.Background()) // also releases the lock
 
-	key := "job:" + job.Name
 	var locked bool
-	if err := conn.QueryRow(ctx, "SELECT pg_try_advisory_lock(hashtextextended($1, 0))", key).Scan(&locked); err != nil {
+	if err := conn.QueryRow(ctx, "SELECT pg_try_advisory_lock(hashtextextended($1, 0))", "job:"+job.Name).Scan(&locked); err != nil {
 		return err
 	}
 	if !locked {
 		return nil
 	}
-	defer func() {
-		// Unlock even if ctx was canceled; the lock belongs to this connection.
-		if _, err := conn.Exec(context.Background(), "SELECT pg_advisory_unlock(hashtextextended($1, 0))", key); err != nil {
-			logger.Error("release job lock", "job", job.Name, "err", err)
-		}
-	}()
-
-	var last time.Time
-	err = conn.QueryRow(ctx, "SELECT last_started_at FROM job_runs WHERE name = $1", job.Name).Scan(&last)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	if ok, err := due(ctx, conn, job); err != nil || !ok {
 		return err
-	}
-	if err == nil && time.Since(last) < job.Interval(ctx) {
-		return nil
 	}
 	if _, err := conn.Exec(ctx, `
 		INSERT INTO job_runs (name, last_started_at) VALUES ($1, now())
@@ -86,4 +78,18 @@ func RunIfDue(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, job 
 	_, err = conn.Exec(context.Background(),
 		"UPDATE job_runs SET last_finished_at = now(), last_error = $2 WHERE name = $1", job.Name, errText)
 	return err
+}
+
+func due(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, job Job) (bool, error) {
+	var last time.Time
+	err := db.QueryRow(ctx, "SELECT last_started_at FROM job_runs WHERE name = $1", job.Name).Scan(&last)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return time.Since(last) >= job.Interval(ctx), nil
 }

@@ -194,7 +194,7 @@ func TestBoardRequiresSignIn(t *testing.T) {
 		t.Fatalf("signed in: status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"<title>The Hacker Dispatch</title>", "alice", `action="/sign-out"`, `src="/static/htmx.min.js"`} {
+	for _, want := range []string{"<title>The Hacker Dispatch</title>", `href="/account">account</a>`, `action="/sign-out"`, `src="/static/htmx.min.js"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("board missing %q", want)
 		}

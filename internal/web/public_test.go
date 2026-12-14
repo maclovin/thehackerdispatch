@@ -145,7 +145,9 @@ func TestSubmitStory(t *testing.T) {
 		t.Errorf("sixth submission: status = %d, want 429", res.StatusCode)
 	}
 
-	admin := adminCookie(t, srv, h)
+	// Another account: adminCookie would promote alice herself.
+	admin := addUser(t, srv, h, "boss@example.com", "boss")
+	exec("UPDATE users SET role = 'admin' WHERE email = 'boss@example.com'")
 	var aliceID int64
 	if err := srv.Pool.QueryRow(ctx, "SELECT id FROM users WHERE email = $1", testEmail).Scan(&aliceID); err != nil {
 		t.Fatal(err)

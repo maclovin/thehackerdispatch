@@ -65,7 +65,7 @@ func EnsureMaster(ctx context.Context, pool *pgxpool.Pool, passwordFile string, 
 	}
 	if created {
 		logger.Warn("master account created; read its password from inside the container with: thehackerdispatch master-password",
-			"login", MasterNickname)
+			"email", MasterNickname)
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ func writePasswordFile(path, password string) error {
 	return nil
 }
 
-var ErrNoMasterPasswordFile = errors.New("no master password file in this container: it was already used to log in, " +
+var ErrNoMasterPasswordFile = errors.New("no master password file in this container: it was already used to sign in, " +
 	"or the master account was created by another pod (to start over, run DELETE FROM users WHERE is_master and restart)")
 
 func ReadMasterPassword(path string) (string, error) {

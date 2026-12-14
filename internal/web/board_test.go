@@ -35,7 +35,7 @@ func addPublished(t *testing.T, srv *Server, title, summary, expires string) int
 func TestBoardAndStory(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	cookie := login(t, h)
+	cookie := signIn(t, h)
 
 	if body := do(t, h, request{path: "/", cookie: cookie}).Body.String(); !strings.Contains(body, "No stories yet") {
 		t.Error("empty board should say so")
@@ -124,8 +124,8 @@ func TestAdminLLMAndSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	settingsForm := url.Values{"poll_interval_minutes": {"30"}, "ttl_days": {"1"}, "daily_cap": {"5"}, "min_score": {"60"}, "min_gap_minutes": {"45"},
-		"restrict_domains": {"on"}, "allowed_domains": {"example.com\n@Example.org"}, "session_lifetime_hours": {"8"}, "max_failed_logins": {"3"},
-		"login_wait_minutes": {"10"}, "display_name": {"MyInc News"}, "primary_color": {"#123456"},
+		"restrict_domains": {"on"}, "allowed_domains": {"example.com\n@Example.org"}, "session_lifetime_hours": {"8"}, "max_failed_sign_ins": {"3"},
+		"sign_in_wait_minutes": {"10"}, "display_name": {"MyInc News"}, "primary_color": {"#123456"},
 		"link_color_light": {"#0000ee"}, "visited_color_light": {"#551a8b"}, "link_color_dark": {"#8ab4f8"},
 		"visited_color_dark": {"#c58af9"}}
 	bad := url.Values{}

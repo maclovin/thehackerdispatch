@@ -22,6 +22,15 @@ func currentUser(r *http.Request) (auth.User, bool) {
 }
 
 func (s *Server) requireUser(next http.Handler) http.Handler {
+	return s.withUser(next, false)
+}
+
+// readable lets visitors without a session in when the board is public.
+func (s *Server) readable(next http.Handler) http.Handler {
+	return s.withUser(next, true)
+}
+
+func (s *Server) withUser(next http.Handler, public bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if c, err := r.Cookie(sessionCookie); err == nil {
 			user, err := s.Auth.Authenticate(r.Context(), c.Value)
@@ -42,12 +51,24 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 				return
 			}
 		}
-		s.redirectToLogin(w, r)
+		if public && s.publicRead(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		s.redirectToSignIn(w, r)
 	})
 }
 
+func (s *Server) publicRead(r *http.Request) bool {
+	cfg, err := s.Settings.Auth(r.Context())
+	if err != nil {
+		s.Logger.Error("load auth settings", "err", err)
+	}
+	return cfg.PublicRead
+}
+
 func onAccountPages(r *http.Request) bool {
-	return r.URL.Path == "/logout" || r.URL.Path == "/account" || strings.HasPrefix(r.URL.Path, "/account/")
+	return r.URL.Path == "/sign-out" || r.URL.Path == "/account" || strings.HasPrefix(r.URL.Path, "/account/")
 }
 
 func sessionToken(r *http.Request) string {
@@ -67,12 +88,12 @@ func (s *Server) requireAdmin(next http.Handler) http.Handler {
 	}))
 }
 
-func (s *Server) redirectToLogin(w http.ResponseWriter, r *http.Request) {
-	target := "/login"
+func (s *Server) redirectToSignIn(w http.ResponseWriter, r *http.Request) {
+	target := "/sign-in"
 	if r.Method == http.MethodGet && r.URL.Path != "/" {
 		target += "?next=" + url.QueryEscape(r.URL.RequestURI())
 	}
-	// htmx would swap the login page into a fragment; ask it to load the whole page instead.
+	// htmx would swap the sign-in page into a fragment; ask it to load the whole page instead.
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", target)
 		w.WriteHeader(http.StatusUnauthorized)
@@ -110,14 +131,15 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, value string, expires t
 	})
 }
 
-type loginPage struct {
-	Login string
-	Next  string
-	Error string
-	SSO   bool
+type signInPage struct {
+	Email  string
+	Next   string
+	Error  string
+	SSO    bool
+	Public bool
 }
 
-func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleSignInPage(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		if _, err := s.Auth.Authenticate(r.Context(), c.Value); err == nil {
 			http.Redirect(w, r, safeNext(r.URL.Query().Get("next")), http.StatusSeeOther)
@@ -125,16 +147,17 @@ func (s *Server) handleLoginPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Only known codes: a free-text message in the URL could be used for phishing.
-	page := loginPage{Next: safeNext(r.URL.Query().Get("next")), SSO: s.SSO != nil, Error: ssoErrors[r.URL.Query().Get("error")]}
-	s.render(w, r, http.StatusOK, "login", "Sign in", page)
+	page := signInPage{Next: safeNext(r.URL.Query().Get("next")), SSO: s.SSO != nil, Error: ssoErrors[r.URL.Query().Get("error")],
+		Public: s.publicRead(r)}
+	s.render(w, r, http.StatusOK, "sign_in", "Sign in", page)
 }
 
-func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	login := r.PostFormValue("login")
+func (s *Server) handleSignIn(w http.ResponseWriter, r *http.Request) {
+	email := r.PostFormValue("email")
 	next := safeNext(r.PostFormValue("next"))
-	session, err := s.Auth.Login(r.Context(), login, r.PostFormValue("password"), clientIP(r), r.UserAgent())
+	session, err := s.Auth.SignIn(r.Context(), email, r.PostFormValue("password"), clientIP(r), r.UserAgent())
 	if err != nil {
-		page := loginPage{Login: login, Next: next, SSO: s.SSO != nil}
+		page := signInPage{Email: email, Next: next, SSO: s.SSO != nil, Public: s.publicRead(r)}
 		status := http.StatusUnauthorized
 		switch {
 		case errors.Is(err, auth.ErrInvalidCredentials):
@@ -151,25 +174,25 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusServiceUnavailable
 			page.Error = "Too many sign-ins right now. Try again in a moment."
 		default:
-			s.Logger.Error("login", "err", err)
+			s.Logger.Error("sign in", "err", err)
 			status = http.StatusInternalServerError
 			page.Error = "Something went wrong. Try again."
 		}
-		s.render(w, r, status, "login", "Sign in", page)
+		s.render(w, r, status, "sign_in", "Sign in", page)
 		return
 	}
 	s.setSessionCookie(w, session.Token, session.ExpiresAt)
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
-func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleSignOut(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sessionCookie); err == nil {
-		if err := s.Auth.Logout(r.Context(), c.Value); err != nil {
-			s.Logger.Error("logout", "err", err)
+		if err := s.Auth.SignOut(r.Context(), c.Value); err != nil {
+			s.Logger.Error("sign out", "err", err)
 		}
 	}
 	s.setSessionCookie(w, "", time.Unix(0, 0))
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	http.Redirect(w, r, "/sign-in", http.StatusSeeOther)
 }
 
 // clientIP is informational only (session list), so trusting X-Forwarded-For is fine.

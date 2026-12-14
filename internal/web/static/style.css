@@ -80,7 +80,7 @@ textarea {
 }
 
 /* Sign-in: the product name over the form, centred in the window. */
-.login {
+.sign-in {
   display: flex;
   flex-direction: column;
   justify-content: center;

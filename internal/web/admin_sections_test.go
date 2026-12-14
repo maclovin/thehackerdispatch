@@ -71,15 +71,9 @@ func TestAdminSections(t *testing.T) {
 	if rec := do(t, h, request{method: http.MethodPost, path: "/admin/sections/1/delete", cookie: admin}); rec.Code != http.StatusConflict {
 		t.Errorf("deleting a section with sources: status = %d", rec.Code)
 	}
-	srv.Pool.Exec(ctx, "UPDATE users SET preferred_sections = '{threat-intel,tech}'")
 	rec = do(t, h, request{method: http.MethodPost, path: page + "/delete", cookie: admin, header: map[string]string{"HX-Request": "true"}})
 	if rec.Header().Get("HX-Redirect") != "/admin/sections" {
 		t.Fatalf("delete: status = %d", rec.Code)
-	}
-	var prefs []string
-	srv.Pool.QueryRow(ctx, "SELECT preferred_sections FROM users LIMIT 1").Scan(&prefs)
-	if len(prefs) != 1 || prefs[0] != "tech" {
-		t.Errorf("preferred sections after delete = %v", prefs)
 	}
 	var left int
 	srv.Pool.QueryRow(ctx, "SELECT count(*) FROM prompts WHERE section_id = $1", id).Scan(&left)

@@ -62,6 +62,7 @@ type pageData struct {
 	User    *auth.User
 	Theme   string
 	TTLDays int
+	Next    string
 	Content any
 }
 
@@ -86,6 +87,8 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page
 		if u.Theme != "system" {
 			data.Theme = u.Theme
 		}
+	} else if r.Method == http.MethodGet {
+		data.Next = safeNext(r.URL.RequestURI())
 	}
 	s.execute(w, status, t, "layout", data)
 }
@@ -108,6 +111,10 @@ func (s *Server) execute(w http.ResponseWriter, status int, t *template.Template
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	// Pages differ per person; a shared cache must not hand one to someone else.
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	w.WriteHeader(status)
 	_, _ = buf.WriteTo(w)
 }

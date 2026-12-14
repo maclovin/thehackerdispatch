@@ -2,7 +2,7 @@
 {{with .Content -}}
 <div class="op-rack">
   <section class="op-panel op-col-lg-8 op-mt-1">
-    <h1 class="op-panel__header">Reply</h1>
+    <h1 class="op-panel__header op-lighten op-darken">Reply</h1>
     <ul class="op-list op-stack">{{template "comment" .Comment}}</ul>
     <form class="op-stack" method="post" action="/s/{{.StoryID}}/comments">
       <input type="hidden" name="parent" value="{{.Comment.ID}}">

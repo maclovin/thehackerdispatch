@@ -16,13 +16,13 @@ func adminCookie(t *testing.T, srv *Server, h http.Handler) *http.Cookie {
 	if _, err := srv.Pool.Exec(context.Background(), "UPDATE users SET role = 'admin'"); err != nil {
 		t.Fatal(err)
 	}
-	return login(t, h)
+	return signIn(t, h)
 }
 
 func TestAdminRequiresAdmin(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	member := login(t, h)
+	member := signIn(t, h)
 	if rec := do(t, h, request{path: "/admin/sources", cookie: member}); rec.Code != http.StatusForbidden {
 		t.Errorf("member on /admin/sources: status = %d, want 403", rec.Code)
 	}

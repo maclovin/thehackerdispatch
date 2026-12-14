@@ -7,7 +7,7 @@
   <h1 class="op-sr-only">Settings</h1>
   <div class="op-rack">
     <fieldset class="op-panel op-col-lg-6 op-mt-1">
-      <legend>Sources</legend>
+      <legend class="op-lighten op-darken">Sources</legend>
       <label class="op-mt-1">Check interval
         <select class="op-mt-half" name="poll_interval_minutes">
           {{$current := .Ingest.PollIntervalMinutes}}
@@ -18,7 +18,7 @@
     </fieldset>
 
     <fieldset class="op-panel op-col-lg-6 op-mt-1">
-      <legend>Content</legend>
+      <legend class="op-lighten op-darken">Content</legend>
       <p class="op-hint op-mt-1">Stories are spread over the day, best first. A story waits when better ones are likely to come; whatever is still queued when the day ends is dropped. Critical stories go out right away and count toward the daily cap.</p>
       <div class="op-grid">
         <label class="op-col-4 op-mt-1">Daily cap
@@ -44,8 +44,10 @@
     </fieldset>
 
     <fieldset class="op-panel op-col-lg-6 op-mt-1">
-      <legend>Sign-in</legend>
-      <label class="op-check op-mt-1"><input type="checkbox" name="restrict_domains"{{if .Auth.RestrictEmailDomains}} checked{{end}}> Only company email addresses</label>
+      <legend class="op-lighten op-darken">Sign-in</legend>
+      <label class="op-check op-mt-1"><input type="checkbox" name="public_read"{{if .Auth.PublicRead}} checked{{end}}> Public board</label>
+      <span class="op-hint op-mt-half">Anyone can read the stories and threads without signing in. Commenting, voting and posting still need an account.</span>
+      <label class="op-check op-mt-2"><input type="checkbox" name="restrict_domains"{{if .Auth.RestrictEmailDomains}} checked{{end}}> Only company email addresses</label>
       <label class="op-mt-2">Company email domains
         <textarea class="op-value op-mt-half" name="allowed_domains">{{.Domains}}</textarea>
         <span class="op-hint op-mt-half">One per line, as many as you need, e.g. example.com. With the option on, every account except the master needs one of them, for SSO and passwords alike. With it off, any valid email address can have an account, and SSO only lets in accounts created in users.</span>
@@ -56,18 +58,18 @@
           <span class="op-hint op-mt-half">Hours.</span>
         </label>
         <label class="op-col-4 op-mt-2">Failed attempts
-          <input class="op-mt-half" type="number" name="max_failed_logins" min="1" max="100" value="{{.Auth.MaxFailedLogins}}">
+          <input class="op-mt-half" type="number" name="max_failed_sign_ins" min="1" max="100" value="{{.Auth.MaxFailedSignIns}}">
           <span class="op-hint op-mt-half">For the same email from the same address, before the wait.</span>
         </label>
         <label class="op-col-4 op-mt-2">Wait
-          <input class="op-mt-half" type="number" name="login_wait_minutes" min="1" max="1440" value="{{.Auth.LoginWaitMinutes}}">
+          <input class="op-mt-half" type="number" name="sign_in_wait_minutes" min="1" max="1440" value="{{.Auth.SignInWaitMinutes}}">
           <span class="op-hint op-mt-half">Minutes.</span>
         </label>
       </div>
     </fieldset>
 
     <fieldset class="op-panel op-col-lg-6 op-mt-1">
-      <legend>Branding</legend>
+      <legend class="op-lighten op-darken">Branding</legend>
       <label class="op-mt-1">Display name <input class="op-mt-half" type="text" name="display_name" value="{{.Branding.DisplayName}}" maxlength="60"></label>
       <div class="op-grid">
         <label class="op-col-4 op-mt-2">Primary color <input class="op-value op-mt-half" type="text" name="primary_color" value="{{.Branding.PrimaryColor}}" pattern="#[0-9a-fA-F]{6}"></label>

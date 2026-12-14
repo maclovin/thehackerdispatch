@@ -126,7 +126,7 @@ func serve(ctx context.Context, args []string, getenv func(string) string, stdou
 	}
 	var sso *auth.SSO
 	if cfg.OIDC.Enabled() {
-		sso = auth.NewSSO(cfg.OIDC.IssuerURL, cfg.OIDC.ClientID, cfg.OIDC.ClientSecret, cfg.BaseURL.String()+"/auth/callback")
+		sso = auth.NewSSO(cfg.OIDC.IssuerURL, cfg.OIDC.ClientID, cfg.OIDC.ClientSecret, cfg.BaseURL.String()+"/sign-in/callback")
 		logger.Info("SSO enabled", "issuer", cfg.OIDC.IssuerURL)
 	}
 	srv, err := web.NewServer(web.Deps{
@@ -260,6 +260,6 @@ func printMasterPassword(getenv func(string) string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "login:    %s\npassword: %s", auth.MasterNickname, password)
+	fmt.Fprintf(stdout, "email:    %s\npassword: %s", auth.MasterNickname, password)
 	return nil
 }

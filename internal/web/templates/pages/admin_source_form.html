@@ -3,7 +3,7 @@
 {{with .Content -}}
 <div class="op-rack">
   <form class="op-panel op-col-lg-6 op-mt-1" method="post" action="{{if .ID}}/admin/sources/{{.ID}}{{else}}/admin/sources{{end}}">
-    <h1 class="op-panel__header">{{if .ID}}Edit source{{else}}Add source{{end}}</h1>
+    <h1 class="op-panel__header op-lighten op-darken">{{if .ID}}Edit source{{else}}Add source{{end}}</h1>
     {{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
     {{with .Source}}<p class="op-hint op-mt-1">Last fetch {{ago .LastFetchAt}}{{with .LastStatus}}: {{.}}{{end}}</p>{{end}}
     <label class="op-mt-1">Name
@@ -34,7 +34,7 @@
     </div>
   </form>
   <section class="op-panel op-col-lg-6 op-mt-1">
-    <h2 class="op-panel__header">Feed test</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Feed test</h2>
     <div class="op-mt-1" id="preview"><p class="op-hint">Test feed reads the feed with the form's settings, without saving them.</p></div>
   </section>
 </div>

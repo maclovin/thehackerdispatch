@@ -5,7 +5,7 @@
 
 {{if not .Models -}}
 <section class="op-panel op-mt-1">
-  <h1 class="op-panel__header">Stages</h1>
+  <h1 class="op-panel__header op-lighten op-darken">Stages</h1>
   <p class="op-empty op-mt-1">Add a provider and a model below, then choose which models each stage uses. Until then, curation is paused.</p>
 </section>
 {{- else -}}
@@ -15,7 +15,7 @@
     {{$models := .Models}}{{$efforts := .Efforts}}
     {{range .Stages -}}
     <fieldset class="op-panel op-col-lg-6 op-mt-1">
-      <legend>{{.Label}}</legend>
+      <legend class="op-lighten op-darken">{{.Label}}</legend>
       {{$stage := .}}
       <div class="op-grid">
         {{range $i, $selected := .Slots -}}
@@ -44,7 +44,7 @@
 
 <div class="op-rack">
   <section class="op-panel op-mt-1">
-    <h2 class="op-panel__header">Usage<span class="op-panel__tag">last 24 hours</span></h2>
+    <h2 class="op-panel__header op-lighten op-darken">Usage<span class="op-panel__tag">last 24 hours</span></h2>
     {{if not .Usage}}<p class="op-empty op-mt-1">No calls yet.</p>{{else -}}
     <div class="op-grid">
       {{range .Usage}}<div class="op-param op-col-3 op-mt-1"><span class="op-param__label">{{.Stage}}</span><span class="op-param__value">{{.Calls}}</span><span class="op-param__line">calls · {{.Failed}} failed</span></div>{{end}}
@@ -53,7 +53,7 @@
   </section>
 
   <section class="op-panel op-col-lg-8 op-mt-1">
-    <h2 class="op-panel__header">Models</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Models</h2>
     {{if not .Models -}}
     <p class="op-empty op-mt-1">No models yet.</p>
     {{- else -}}
@@ -80,7 +80,7 @@
 
   {{if .Providers -}}
   <form class="op-panel op-col-lg-4 op-mt-1" method="post" action="/admin/llm/models">
-    <h2 class="op-panel__header">Add a model</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Add a model</h2>
     <label class="op-mt-1">Provider
       <select class="op-mt-half" name="provider_id" required>{{range .Providers}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
     </label>
@@ -92,13 +92,13 @@
   </form>
   {{- else -}}
   <section class="op-panel op-col-lg-4 op-mt-1">
-    <h2 class="op-panel__header">Add a model</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Add a model</h2>
     <p class="op-hint op-mt-1">Add a provider first.</p>
   </section>
   {{- end}}
 
   <section class="op-panel op-col-lg-8 op-mt-1">
-    <h2 class="op-panel__header">Providers</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Providers</h2>
     {{if not .Providers -}}
     <p class="op-empty op-mt-1">No providers yet.</p>
     {{- else -}}
@@ -120,7 +120,7 @@
   </section>
 
   <form class="op-panel op-col-lg-4 op-mt-1" method="post" action="/admin/llm/providers">
-    <h2 class="op-panel__header">Add a provider</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Add a provider</h2>
     <label class="op-mt-1">Name <input class="op-mt-half" type="text" name="name" required maxlength="60"></label>
     <label class="op-mt-2">Type
       <select class="op-mt-half" name="type">{{range .Types}}<option value="{{.}}">{{.}}</option>{{end}}</select>

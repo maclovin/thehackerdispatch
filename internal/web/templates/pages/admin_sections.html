@@ -3,7 +3,7 @@
 {{with .Content -}}
 <div class="op-rack">
   <section class="op-panel op-col-lg-8 op-mt-1">
-    <h1 class="op-panel__header">Sections<span class="op-panel__tag">{{len .Sections}} on the board</span></h1>
+    <h1 class="op-panel__header op-lighten op-darken">Sections<span class="op-panel__tag">{{len .Sections}} on the board</span></h1>
     <div class="op-scroll op-mt-1">
       <table class="op-table">
         <thead>
@@ -33,7 +33,7 @@
   </section>
 
   <form class="op-panel op-col-lg-4 op-mt-1" method="post" action="/admin/sections">
-    <h2 class="op-panel__header">Add a section</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Add a section</h2>
     {{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
     <label class="op-mt-1">Name <span class="op-hint op-mt-half">Shown on the board.</span>
       <input class="op-mt-half" type="text" name="name" value="{{.Input.Name}}" maxlength="40" required>

@@ -4,13 +4,13 @@ Your internal hub for external news, advisories, and key publications.
 
 ## Features
 
-- **AI curation.** An LLM reads RSS/Atom feeds, discards noise, merges duplicates, scores each story, and writes the post. No human approves or writes posts.
+- **AI curation.** An LLM reads RSS/Atom feeds, discards noise, merges duplicates, scores each story, and writes the post, with no human approval.
 - **Paced publishing.** A daily cap, spread across the day, best stories first. Critical stories go out right away.
-- **Discussion.** Threaded comments, ranked by votes.
+- **Discussion.** Threaded comments, ranked by votes. People you allow can post stories too.
 - **Fresh by design.** Every post, thread, and vote is deleted after a configurable time.
 - **Slack alerts** per section, with updates as thread replies.
 - **Any LLM provider:** Anthropic, OpenAI, or any OpenAI-compatible API (Gemini included), with fallbacks.
-- **Sign-in** with SSO through OpenID Connect (tested with Keycloak) or local accounts, optionally limited to company email domains.
+- **Sign-in** with SSO through OpenID Connect (tested with Keycloak) or local accounts, optionally limited to company email domains. The board can be public to read.
 - **White-label:** display name and colors, light and dark themes.
 - **Simple to run:** one Go binary and one PostgreSQL database. No queue, no cache, no extra services.
 

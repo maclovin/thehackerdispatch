@@ -100,10 +100,10 @@ func (s *SSO) Exchange(ctx context.Context, code, pkceVerifier, nonce string) (C
 	return c, nil
 }
 
-func (s *Service) LoginSSO(ctx context.Context, c Claims, ip, userAgent string) (Session, error) {
+func (s *Service) SignInSSO(ctx context.Context, c Claims, ip, userAgent string) (Session, error) {
 	email := strings.ToLower(strings.TrimSpace(c.Email))
 	if !c.EmailVerified || email == "" {
-		s.recordLogin(ctx, 0, email, "login.failure", "SSO email not verified")
+		s.recordSignIn(ctx, 0, email, "sign_in.failure", "SSO email not verified")
 		return Session{}, ErrEmailNotVerified
 	}
 	cfg, err := s.settings.Auth(ctx)
@@ -111,7 +111,7 @@ func (s *Service) LoginSSO(ctx context.Context, c Claims, ip, userAgent string) 
 		return Session{}, err
 	}
 	if !cfg.EmailAllowed(email) {
-		s.recordLogin(ctx, 0, email, "login.failure", "SSO email domain not allowed")
+		s.recordSignIn(ctx, 0, email, "sign_in.failure", "SSO email domain not allowed")
 		return Session{}, ErrDomainNotAllowed
 	}
 
@@ -154,16 +154,16 @@ func (s *Service) LoginSSO(ctx context.Context, c Claims, ip, userAgent string) 
 		return err
 	})
 	if err != nil {
-		s.recordLogin(ctx, id, email, "login.failure", err.Error())
+		s.recordSignIn(ctx, id, email, "sign_in.failure", err.Error())
 		return Session{}, err
 	}
-	if _, err := s.pool.Exec(ctx, "UPDATE users SET last_login_at = now() WHERE id = $1", id); err != nil {
+	if _, err := s.pool.Exec(ctx, "UPDATE users SET last_sign_in_at = now() WHERE id = $1", id); err != nil {
 		return Session{}, err
 	}
 	session, err := s.createSession(ctx, id, ip, userAgent, cfg.SessionLifetime())
 	if err != nil {
 		return Session{}, err
 	}
-	s.recordLogin(ctx, id, email, "login.success", "sso")
+	s.recordSignIn(ctx, id, email, "sign_in.success", "sso")
 	return session, nil
 }

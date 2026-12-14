@@ -6,7 +6,7 @@
 {{- end}}
 <div class="op-rack">
   <section class="op-panel op-mt-1">
-    <h1 class="op-panel__header">Notification channels{{with .Channels}}<span class="op-panel__tag">{{len .}} channels</span>{{end}}</h1>
+    <h1 class="op-panel__header op-lighten op-darken">Notification channels{{with .Channels}}<span class="op-panel__tag">{{len .}} channels</span>{{end}}</h1>
     <p class="op-hint op-measure op-mt-1">Each section points to one of these channels, or to none, on <a href="/admin/sections">its page</a>. Every story published in the section gets one message there, and its updates a reply in that message's thread. Messages are never deleted. Invite the Slack app to each channel.</p>
     {{if not .Channels -}}
     <p class="op-empty op-mt-1">No notification channels yet.</p>
@@ -39,7 +39,7 @@
   </section>
 
   <form class="op-panel op-mt-1" method="post" action="/admin/channels">
-    <h2 class="op-panel__header">Add a notification channel</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Add a notification channel</h2>
     {{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
     <div class="op-grid">
       <label class="op-col-6 op-mt-1">Name <span class="op-hint op-mt-half">Shown in this panel.</span>

@@ -2,9 +2,9 @@
 {{with .Content -}}
 <div class="op-rack">
   <article class="op-panel op-col-lg-8 op-mt-1">
-    <p class="op-panel__header">{{.Section}}<span class="op-panel__tag">{{expiresIn .ExpiresAt}}</span></p>
+    <p class="op-panel__header op-lighten op-darken">{{.Section}}<span class="op-panel__tag">{{expiresIn .ExpiresAt}}</span></p>
     <h1 class="op-measure op-mt-1">{{if .Critical}}<abbr class="op-status op-status--crit op-status--lg" title="Critical">CRIT</abbr> {{end}}{{.Title}}</h1>
-    <p class="op-hint op-mt-1">Published {{since .PublishedAt}}{{if not .Model}} · automatic summary unavailable, showing the feed's text{{end}}</p>
+    <p class="op-hint op-mt-1">Published {{since .PublishedAt}}{{with .Submitter}} by {{.}}{{else}}{{if not .Model}} · automatic summary unavailable, showing the feed's text{{end}}{{end}}</p>
     <div class="summary op-measure op-prose op-mt-1">{{.Summary}}</div>
     {{with .WhyItMatters}}<section class="op-rule-top op-pt-1 op-mt-1"><h2>Why it matters</h2><p class="op-measure op-mt-1">{{.}}</p></section>{{end}}
     {{with .Updates -}}
@@ -18,14 +18,15 @@
   </article>
 
   <aside class="op-panel op-col-lg-4 op-row-lg-2 op-mt-1">
-    <h2 class="op-panel__header">Sources<span class="op-panel__tag">{{len .Links}}</span></h2>
+    <h2 class="op-panel__header op-lighten op-darken">Sources<span class="op-panel__tag">{{len .Links}}</span></h2>
     <ul class="op-list op-stack">
       {{range .Links}}<li class="op-mt-1"><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a>{{with .Source}} <span class="op-hint">{{.}}</span>{{end}}</li>{{end}}
     </ul>
   </aside>
 
   <section class="op-panel op-col-lg-8 op-mt-1" id="comments">
-    <h2 class="op-panel__header">Discussion{{with .Comments}} ({{.}}){{end}}</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Discussion{{with .Comments}} ({{.}}){{end}}</h2>
+    {{if .SignedIn -}}
     <form class="op-stack" method="post" action="/s/{{.ID}}/comments">
       {{with .Form.Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}</p>{{end}}
       {{if .Form.ParentID}}<input type="hidden" name="parent" value="{{.Form.ParentID}}">{{end}}
@@ -33,6 +34,9 @@
       <div class="op-cluster op-mt-1"><button class="op-btn--primary" type="submit">Add comment</button>
         <span class="op-hint">Markdown: **bold**, *italics*, `code`, lists and links.</span></div>
     </form>
+    {{- else -}}
+    <p class="op-mt-1"><a href="/sign-in?next=/s/{{.ID}}">Sign in</a> to join the discussion.</p>
+    {{- end}}
     {{with .Thread -}}
     <ul class="op-list op-stack">
       {{range .}}{{template "comment" .}}{{end}}

@@ -1,0 +1,27 @@
+{{define "content" -}}
+{{with .Content -}}
+<div class="op-rack">
+  <form class="op-panel op-col-lg-8 op-mt-1" method="post" action="/submit">
+    <h1 class="op-panel__header op-lighten op-darken">Submit a story</h1>
+    {{with .Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}{{with $.Content.Duplicate}}: <a href="/s/{{.}}">see the story</a>.{{end}}</p>{{end}}
+    <label class="op-mt-1">Link
+      <input class="op-mt-half" type="url" name="url" value="{{.Form.URL}}" placeholder="https://" maxlength="2048" required>
+    </label>
+    <label class="op-mt-2">Title
+      <input class="op-mt-half" type="text" name="title" value="{{.Form.Title}}" maxlength="{{.MaxTitle}}" required>
+    </label>
+    <label class="op-mt-2">Section
+      <select class="op-mt-half" name="section" required>
+        {{$sel := .Form.SectionID}}
+        {{range .Sections}}<option value="{{.ID}}"{{if eq .ID $sel}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </label>
+    <label class="op-mt-2">Text <span class="op-hint op-mt-half">Optional. Markdown: **bold**, *italics*, `code`, lists and links.</span>
+      <textarea class="op-mt-half" name="text" maxlength="{{.MaxText}}">{{.Form.Text}}</textarea>
+    </label>
+    <p class="op-hint op-mt-1">It goes on the board right away, with your nickname, and expires like the other stories. Up to {{.MaxPerDay}} every 24 hours.</p>
+    <button class="op-btn--primary op-mt-1" type="submit">Submit</button>
+  </form>
+</div>
+{{- end}}
+{{- end}}

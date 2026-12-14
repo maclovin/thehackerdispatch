@@ -42,11 +42,11 @@ func TestLocalAccountLifecycle(t *testing.T) {
 		t.Errorf("duplicate email: err = %v", err)
 	}
 
-	first, err := svc.Login(ctx, "dan@example.com", temp, "", "")
+	first, err := svc.SignIn(ctx, "dan@example.com", temp, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, _ := svc.Login(ctx, "dan@example.com", temp, "", "")
+	other, _ := svc.SignIn(ctx, "dan@example.com", temp, "", "")
 	dan, _ := svc.Authenticate(ctx, first.Token)
 	if !dan.MustRotate || dan.ID != id {
 		t.Fatalf("dan = %+v", dan)
@@ -67,10 +67,10 @@ func TestLocalAccountLifecycle(t *testing.T) {
 	if _, err := svc.Authenticate(ctx, first.Token); err != nil {
 		t.Error("changing the password should keep the current session")
 	}
-	if _, err := svc.Login(ctx, "dan@example.com", temp, "", ""); !errors.Is(err, ErrInvalidCredentials) {
+	if _, err := svc.SignIn(ctx, "dan@example.com", temp, "", ""); !errors.Is(err, ErrInvalidCredentials) {
 		t.Errorf("old temporary password still works: err = %v", err)
 	}
-	if _, err := svc.Login(ctx, "dan@example.com", chosen, "", ""); err != nil {
+	if _, err := svc.SignIn(ctx, "dan@example.com", chosen, "", ""); err != nil {
 		t.Errorf("the chosen password doesn't work: %v", err)
 	}
 
@@ -89,22 +89,22 @@ func TestLocalAccountLifecycle(t *testing.T) {
 	if _, err := svc.pool.Exec(ctx, "UPDATE users SET password_temp_expires_at = now() - interval '1 minute' WHERE id = $1", id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Login(ctx, "dan@example.com", reset, "", ""); !errors.Is(err, ErrTempPasswordExpired) {
+	if _, err := svc.SignIn(ctx, "dan@example.com", reset, "", ""); !errors.Is(err, ErrTempPasswordExpired) {
 		t.Errorf("expired temporary password: err = %v", err)
 	}
 
 	if err := svc.settings.SetAuth(ctx, settings.Auth{RestrictEmailDomains: true, AllowedEmailDomains: []string{"other.org"}}, audit.Actor{Label: "test"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); !errors.Is(err, ErrDomainNotAllowed) {
-		t.Errorf("login after the domain was removed: err = %v", err)
+	if _, err := svc.SignIn(ctx, "alice@example.com", testPassword, "", ""); !errors.Is(err, ErrDomainNotAllowed) {
+		t.Errorf("sign-in after the domain was removed: err = %v", err)
 	}
 
 	if err := svc.settings.SetAuth(ctx, settings.Auth{AllowedEmailDomains: []string{"other.org"}}, audit.Actor{Label: "test"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); err != nil {
-		t.Errorf("login with the restriction off: %v", err)
+	if _, err := svc.SignIn(ctx, "alice@example.com", testPassword, "", ""); err != nil {
+		t.Errorf("sign-in with the restriction off: %v", err)
 	}
 	if _, _, err := svc.CreateAccount(ctx, admin, NewAccount{Email: "erin@anywhere.net"}); err != nil {
 		t.Errorf("any domain with the restriction off: %v", err)
@@ -149,11 +149,11 @@ func TestAdminRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("another admin resetting the master's password: %v", err)
 	}
-	if _, err := svc.Login(ctx, "admin", newMaster, "", ""); err != nil {
-		t.Errorf("master login with the reset password: %v", err)
+	if _, err := svc.SignIn(ctx, "admin", newMaster, "", ""); err != nil {
+		t.Errorf("master sign-in with the reset password: %v", err)
 	}
 
-	session, err := svc.Login(ctx, "alice@example.com", testPassword, "", "")
+	session, err := svc.SignIn(ctx, "alice@example.com", testPassword, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,6 +165,26 @@ func TestAdminRules(t *testing.T) {
 	}
 	if err := svc.SetBanned(ctx, master, aliceID, false); err != nil {
 		t.Fatal(err)
+	}
+
+	if err := svc.SetCanPost(ctx, alice, masterID, true); !errors.Is(err, ErrForbidden) {
+		t.Errorf("posting flag on the master: err = %v", err)
+	}
+	if err := svc.SetCanPost(ctx, User{ID: masterID, Role: "member"}, aliceID, true); !errors.Is(err, ErrForbidden) {
+		t.Errorf("posting flag set by a member: err = %v", err)
+	}
+	if err := svc.SetCanPost(ctx, master, aliceID, true); err != nil {
+		t.Fatal(err)
+	}
+	session, err = svc.SignIn(ctx, "alice@example.com", testPassword, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u, err := svc.Authenticate(ctx, session.Token); err != nil || !u.CanPost {
+		t.Errorf("posting flag not loaded: %+v, err = %v", u, err)
+	}
+	if !(User{Role: "admin"}).CanPostStories() || (User{Role: "member"}).CanPostStories() {
+		t.Error("admins can always post; members only with the flag")
 	}
 
 	var storyID, commentID int64
@@ -191,15 +211,15 @@ func TestSwitchAuthMode(t *testing.T) {
 	if _, err := svc.SetAuthMode(ctx, admin, aliceID, "sso"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); !errors.Is(err, ErrInvalidCredentials) {
-		t.Errorf("password login after switching to SSO: err = %v", err)
+	if _, err := svc.SignIn(ctx, "alice@example.com", testPassword, "", ""); !errors.Is(err, ErrInvalidCredentials) {
+		t.Errorf("password sign-in after switching to SSO: err = %v", err)
 	}
 	temp, err := svc.SetAuthMode(ctx, admin, aliceID, "local")
 	if err != nil || temp == "" {
 		t.Fatalf("switch back to local: %v", err)
 	}
-	if _, err := svc.Login(ctx, "alice@example.com", temp, "", ""); err != nil {
-		t.Errorf("login with the new temporary password: %v", err)
+	if _, err := svc.SignIn(ctx, "alice@example.com", temp, "", ""); err != nil {
+		t.Errorf("sign-in with the new temporary password: %v", err)
 	}
 }
 
@@ -224,8 +244,8 @@ func TestNicknameAndSessions(t *testing.T) {
 		t.Errorf("taken nickname: err = %v", err)
 	}
 
-	s1, _ := svc.Login(ctx, "alice@example.com", testPassword, "10.0.0.1", "browser one")
-	s2, _ := svc.Login(ctx, "alice@example.com", testPassword, "10.0.0.2", "browser two")
+	s1, _ := svc.SignIn(ctx, "alice@example.com", testPassword, "10.0.0.1", "browser one")
+	s2, _ := svc.SignIn(ctx, "alice@example.com", testPassword, "10.0.0.2", "browser two")
 	list, err := svc.Sessions(ctx, aliceID, s1.Token)
 	if err != nil || len(list) != 2 {
 		t.Fatalf("sessions = %v, err = %v", list, err)

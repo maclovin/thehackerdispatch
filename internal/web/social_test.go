@@ -18,20 +18,20 @@ func addUser(t *testing.T, srv *Server, h http.Handler, email, nickname string) 
 		VALUES ('local', $1, $2, $3)`, email, nickname, hash); err != nil {
 		t.Fatal(err)
 	}
-	rec := do(t, h, request{method: http.MethodPost, path: "/login", form: url.Values{"login": {email}, "password": {testPassword}}})
+	rec := do(t, h, request{method: http.MethodPost, path: "/sign-in", form: url.Values{"email": {email}, "password": {testPassword}}})
 	for _, c := range rec.Result().Cookies() {
 		if c.Name == sessionCookie {
 			return c
 		}
 	}
-	t.Fatalf("login %s failed: %d", email, rec.Code)
+	t.Fatalf("sign-in %s failed: %d", email, rec.Code)
 	return nil
 }
 
 func TestCommentsAndVotes(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	alice := login(t, h)
+	alice := signIn(t, h)
 	bob := addUser(t, srv, h, "bob@example.com", "bob")
 	id := addPublished(t, srv, "A story", "Summary.", "7 days")
 	story := fmt.Sprintf("/s/%d", id)
@@ -99,7 +99,7 @@ func TestCommentsAndVotes(t *testing.T) {
 func TestFirstAccessNeedsNickname(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	cookie := login(t, h)
+	cookie := signIn(t, h)
 	if _, err := srv.Pool.Exec(context.Background(), "UPDATE users SET nickname = NULL"); err != nil {
 		t.Fatal(err)
 	}
@@ -134,16 +134,20 @@ func TestAdminCreatesAccountAndPasswordRotation(t *testing.T) {
 		t.Errorf("foreign domain: status = %d", rec.Code)
 	}
 	rec = do(t, h, request{method: http.MethodPost, path: "/admin/users", cookie: admin,
-		form: url.Values{"email": {"dave@example.com"}, "auth_mode": {"local"}, "role": {"member"}}})
+		form: url.Values{"email": {"dave@example.com"}, "auth_mode": {"local"}, "role": {"member"}, "can_post": {"on"}}})
 	if rec.Header().Get("Cache-Control") != "no-store" {
 		t.Error("the page with a generated password must not be cached")
+	}
+	var canPost bool
+	if err := srv.Pool.QueryRow(context.Background(), "SELECT can_post FROM users WHERE email = 'dave@example.com'").Scan(&canPost); err != nil || !canPost {
+		t.Errorf("can_post = %v, want true (err=%v)", canPost, err)
 	}
 	temp := between(rec.Body.String(), "<tr><th>Password</th><td><code>", "</code>")
 	if len(temp) != 24 {
 		t.Fatalf("temporary password not shown: %q", temp)
 	}
 
-	rec = do(t, h, request{method: http.MethodPost, path: "/login", form: url.Values{"login": {"dave@example.com"}, "password": {temp}}})
+	rec = do(t, h, request{method: http.MethodPost, path: "/sign-in", form: url.Values{"email": {"dave@example.com"}, "password": {temp}}})
 	var dave *http.Cookie
 	for _, c := range rec.Result().Cookies() {
 		if c.Name == sessionCookie {
@@ -169,7 +173,7 @@ func TestAdminCreatesAccountAndPasswordRotation(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("choosing a password: status = %d", rec.Code)
 	}
-	if rec := do(t, h, request{method: http.MethodPost, path: "/login", form: url.Values{"login": {"dave@example.com"}, "password": {own}}}); rec.Code != http.StatusSeeOther {
+	if rec := do(t, h, request{method: http.MethodPost, path: "/sign-in", form: url.Values{"email": {"dave@example.com"}, "password": {own}}}); rec.Code != http.StatusSeeOther {
 		t.Errorf("dave can't sign in with the chosen password: status = %d", rec.Code)
 	}
 	if rec := do(t, h, request{path: "/", cookie: dave}); rec.Header().Get("Location") != "/account" {
@@ -182,7 +186,7 @@ func TestAdminCreatesAccountAndPasswordRotation(t *testing.T) {
 		t.Error("user list doesn't show dave")
 	}
 	do(t, h, request{method: http.MethodPost, path: fmt.Sprintf("/admin/users/%d/ban", daveID), cookie: admin, form: url.Values{"banned": {"true"}}})
-	if rec := do(t, h, request{path: "/account", cookie: dave}); rec.Code != http.StatusSeeOther || !strings.HasPrefix(rec.Header().Get("Location"), "/login") {
+	if rec := do(t, h, request{path: "/account", cookie: dave}); rec.Code != http.StatusSeeOther || !strings.HasPrefix(rec.Header().Get("Location"), "/sign-in") {
 		t.Errorf("banned user still signed in: %d", rec.Code)
 	}
 }
@@ -190,7 +194,7 @@ func TestAdminCreatesAccountAndPasswordRotation(t *testing.T) {
 func TestBoardSectionFilter(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	cookie := login(t, h)
+	cookie := signIn(t, h)
 	addPublished(t, srv, "Security story", "x", "7 days")
 	ctx := context.Background()
 	if _, err := srv.Pool.Exec(ctx, `INSERT INTO stories (status, title, section_id, published_at, expires_at)
@@ -198,33 +202,51 @@ func TestBoardSectionFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := do(t, h, request{path: "/?filter=1&sections=business", cookie: cookie}).Body.String()
+	filter := func(form url.Values) *http.Cookie {
+		t.Helper()
+		rec := do(t, h, request{method: http.MethodPost, path: "/sections", cookie: cookie, form: form})
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
+			t.Fatalf("filter: status = %d, location = %q", rec.Code, rec.Header().Get("Location"))
+		}
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == sectionsCookie {
+				return c
+			}
+		}
+		t.Fatal("filter: no cookie")
+		return nil
+	}
+
+	saved := filter(url.Values{"sections": {"business", "nope"}})
+	if saved.Value != "business" || saved.MaxAge <= 0 || !saved.HttpOnly {
+		t.Errorf("filter cookie = %+v", saved)
+	}
+	body := do(t, h, request{path: "/", cookie: cookie, cookies: []*http.Cookie{saved}}).Body.String()
 	if !strings.Contains(body, "Business story") || strings.Contains(body, "Security story") {
 		t.Error("filter not applied")
 	}
-	body = do(t, h, request{path: "/", cookie: cookie}).Body.String()
-	if strings.Contains(body, "Security story") {
-		t.Error("filter not saved as the default")
+	if cleared := filter(url.Values{}); cleared.MaxAge >= 0 {
+		t.Errorf("clearing the filter should delete the cookie: %+v", cleared)
 	}
-	body = do(t, h, request{path: "/?filter=1", cookie: cookie}).Body.String()
+	body = do(t, h, request{path: "/", cookie: cookie}).Body.String()
 	if !strings.Contains(body, "Security story") || !strings.Contains(body, "Business story") {
-		t.Error("clearing the filter should show everything")
+		t.Error("without the cookie, the board shows everything")
 	}
 }
 
 func TestSSORoutesWithoutConfig(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	if rec := get(t, h, "/auth/sso"); rec.Code != http.StatusNotFound {
+	if rec := get(t, h, "/sign-in/sso"); rec.Code != http.StatusNotFound {
 		t.Errorf("SSO start without config: %d", rec.Code)
 	}
-	if strings.Contains(get(t, h, "/login").Body.String(), "Sign in with SSO") {
+	if strings.Contains(get(t, h, "/sign-in").Body.String(), "Sign in with SSO") {
 		t.Error("SSO button shown without config")
 	}
-	if body := get(t, h, "/login?error=sso_domain").Body.String(); !strings.Contains(body, "Only company email addresses") {
+	if body := get(t, h, "/sign-in?error=sso_domain").Body.String(); !strings.Contains(body, "Only company email addresses") {
 		t.Error("known error code not shown")
 	}
-	if body := get(t, h, "/login?error=Call+0800+now").Body.String(); strings.Contains(body, "0800") {
+	if body := get(t, h, "/sign-in?error=Call+0800+now").Body.String(); strings.Contains(body, "0800") {
 		t.Error("free text from the URL must not be shown")
 	}
 }

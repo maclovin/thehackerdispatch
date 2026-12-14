@@ -2,7 +2,7 @@
 {{with .Content -}}
 <div class="op-rack">
   <form class="op-panel op-col-lg-8 op-mt-1" method="post" action="/c/{{.Comment.ID}}/edit">
-    <h1 class="op-panel__header">Edit comment</h1>
+    <h1 class="op-panel__header op-lighten op-darken">Edit comment</h1>
     {{with .Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}</p>{{end}}
     <textarea class="op-mt-1" name="body" required maxlength="5000" aria-label="Your comment" autofocus>{{.Body}}</textarea>
     <div class="op-cluster op-mt-1">

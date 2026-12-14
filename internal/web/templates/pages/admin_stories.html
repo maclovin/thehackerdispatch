@@ -2,7 +2,7 @@
 {{template "admin_nav" .}}
 {{with .Content -}}
 <section class="op-panel op-mt-1">
-  <h1 class="op-panel__header">Stories<span class="op-panel__tag">on the board now</span></h1>
+  <h1 class="op-panel__header op-lighten op-darken">Stories<span class="op-panel__tag">{{.Pager.Total}} on the board now</span></h1>
   {{if not .Stories -}}
   <p class="op-empty op-mt-1">No stories on the board.</p>
   {{- else -}}
@@ -10,19 +10,21 @@
     <table class="op-table">
       <thead><tr><th>Story</th><th>Section</th><th>Published</th><th class="num">Comments</th><th></th></tr></thead>
       <tbody>
+        {{$page := .Pager.Page}}
         {{range .Stories -}}
         <tr>
           <td>{{if .Critical}}<abbr class="op-status op-status--crit" title="Critical">CRIT</abbr> {{end}}<a href="/s/{{.ID}}">{{.Title}}</a>{{with .Domain}}<div class="op-hint">{{.}}</div>{{end}}</td>
           <td>{{.Section}}</td>
           <td>{{since .PublishedAt}}</td>
           <td class="num">{{.Comments}}</td>
-          <td class="actions"><button type="button" hx-post="/admin/stories/{{.ID}}/delete"
+          <td class="actions"><button type="button" hx-post="/admin/stories/{{.ID}}/delete{{if gt $page 1}}?page={{$page}}{{end}}"
               hx-confirm="Delete this story and its whole discussion?">Delete</button></td>
         </tr>
         {{- end}}
       </tbody>
     </table>
   </div>
+  {{template "pager" .Pager}}
   {{- end}}
 </section>
 {{- end}}

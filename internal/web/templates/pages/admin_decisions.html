@@ -2,7 +2,7 @@
 {{template "admin_nav" .}}
 {{with .Content -}}
 <section class="op-panel op-mt-1">
-  <h1 class="op-panel__header">Recent decisions<span class="op-panel__tag">feed items, last 48 hours</span></h1>
+  <h1 class="op-panel__header op-lighten op-darken">Recent decisions<span class="op-panel__tag">feed items, last 48 hours</span></h1>
   {{if not .Rows -}}
   <p class="op-empty op-mt-1">Nothing yet. Items appear here after the sources are fetched.</p>
   {{- else -}}

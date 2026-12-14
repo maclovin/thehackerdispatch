@@ -3,7 +3,7 @@
 {{with .Content -}}
 <div class="op-rack">
   <form class="op-panel op-col-lg-6 op-mt-1" method="post" action="/admin/channels/{{.Channel.ID}}">
-    <h1 class="op-panel__header">Notification channel: {{.Channel.Name}}</h1>
+    <h1 class="op-panel__header op-lighten op-darken">Notification channel: {{.Channel.Name}}</h1>
     {{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
     <p class="op-hint op-mt-1">Sections: {{range $i, $s := .Channel.Sections}}{{if $i}}, {{end}}{{$s}}{{else}}none{{end}}.</p>
     <label class="op-mt-1">Name <input class="op-mt-half" type="text" name="name" value="{{.Input.Name}}" maxlength="40" required></label>
@@ -17,7 +17,7 @@
   </form>
 
   <section class="op-panel op-col-lg-6 op-mt-1">
-    <h2 class="op-panel__header">Delete</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Delete</h2>
     <p class="op-hint op-mt-1">Its sections stop sending alerts. Messages already sent stay in Slack.</p>
     <button class="op-mt-1" type="button" hx-post="/admin/channels/{{.Channel.ID}}/delete"
             hx-confirm="Delete the notification channel {{.Channel.Name}}? Its sections stop sending alerts.">Delete channel</button>

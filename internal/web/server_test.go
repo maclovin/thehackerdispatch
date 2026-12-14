@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -86,6 +87,7 @@ type request struct {
 	method, path string
 	form         url.Values
 	cookie       *http.Cookie
+	cookies      []*http.Cookie
 	header       map[string]string
 }
 
@@ -106,6 +108,9 @@ func do(t *testing.T, h http.Handler, req request) *httptest.ResponseRecorder {
 	if req.cookie != nil {
 		r.AddCookie(req.cookie)
 	}
+	for _, c := range req.cookies {
+		r.AddCookie(c)
+	}
 	for k, v := range req.header {
 		r.Header.Set(k, v)
 	}
@@ -118,19 +123,19 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	return do(t, h, request{path: path})
 }
 
-func login(t *testing.T, h http.Handler) *http.Cookie {
+func signIn(t *testing.T, h http.Handler) *http.Cookie {
 	t.Helper()
-	rec := do(t, h, request{method: http.MethodPost, path: "/login",
-		form: url.Values{"login": {testEmail}, "password": {testPassword}, "next": {"/"}}})
+	rec := do(t, h, request{method: http.MethodPost, path: "/sign-in",
+		form: url.Values{"email": {testEmail}, "password": {testPassword}, "next": {"/"}}})
 	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("login: status = %d, body = %s", rec.Code, rec.Body)
+		t.Fatalf("sign-in: status = %d, body = %s", rec.Code, rec.Body)
 	}
 	for _, c := range rec.Result().Cookies() {
 		if c.Name == sessionCookie {
 			return c
 		}
 	}
-	t.Fatal("login: no session cookie")
+	t.Fatal("sign-in: no session cookie")
 	return nil
 }
 
@@ -161,26 +166,26 @@ func TestReadyz(t *testing.T) {
 
 func TestHealthHandlerServesOnlyHealth(t *testing.T) {
 	srv := newTestServer(t)
-	if rec := get(t, srv.HealthHandler(), "/login"); rec.Code != http.StatusNotFound {
-		t.Errorf("GET /login on the health-only handler: status = %d, want 404", rec.Code)
+	if rec := get(t, srv.HealthHandler(), "/sign-in"); rec.Code != http.StatusNotFound {
+		t.Errorf("GET /sign-in on the health-only handler: status = %d, want 404", rec.Code)
 	}
 }
 
-func TestBoardRequiresLogin(t *testing.T) {
+func TestBoardRequiresSignIn(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
 
 	rec := get(t, h, "/")
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/sign-in" {
 		t.Fatalf("signed out: status = %d, location = %q", rec.Code, rec.Header().Get("Location"))
 	}
 
 	rec = do(t, h, request{path: "/", header: map[string]string{"HX-Request": "true"}})
-	if rec.Header().Get("HX-Redirect") != "/login" {
+	if rec.Header().Get("HX-Redirect") != "/sign-in" {
 		t.Errorf("htmx signed out: HX-Redirect = %q", rec.Header().Get("HX-Redirect"))
 	}
 
-	cookie := login(t, h)
+	cookie := signIn(t, h)
 	if cookie.HttpOnly != true || cookie.SameSite != http.SameSiteLaxMode {
 		t.Errorf("cookie flags: %+v", cookie)
 	}
@@ -189,7 +194,7 @@ func TestBoardRequiresLogin(t *testing.T) {
 		t.Fatalf("signed in: status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"<title>The Hacker Dispatch</title>", "alice", `action="/logout"`, `src="/static/htmx.min.js"`} {
+	for _, want := range []string{"<title>The Hacker Dispatch</title>", `href="/account">account</a>`, `action="/sign-out"`, `src="/static/htmx.min.js"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("board missing %q", want)
 		}
@@ -202,11 +207,11 @@ func TestBoardRequiresLogin(t *testing.T) {
 	}
 }
 
-func TestLoginErrors(t *testing.T) {
+func TestSignInErrors(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	rec := do(t, h, request{method: http.MethodPost, path: "/login",
-		form: url.Values{"login": {testEmail}, "password": {"wrong"}}})
+	rec := do(t, h, request{method: http.MethodPost, path: "/sign-in",
+		form: url.Values{"email": {testEmail}, "password": {"wrong"}}})
 	if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), "Invalid email or password.") {
 		t.Errorf("wrong password: status = %d", rec.Code)
 	}
@@ -215,24 +220,24 @@ func TestLoginErrors(t *testing.T) {
 	}
 }
 
-func TestLogout(t *testing.T) {
+func TestSignOut(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	cookie := login(t, h)
+	cookie := signIn(t, h)
 
-	rec := do(t, h, request{method: http.MethodPost, path: "/logout", cookie: cookie})
+	rec := do(t, h, request{method: http.MethodPost, path: "/sign-out", cookie: cookie})
 	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("logout: status = %d", rec.Code)
+		t.Fatalf("sign-out: status = %d", rec.Code)
 	}
 	if rec := do(t, h, request{path: "/", cookie: cookie}); rec.Code != http.StatusSeeOther {
-		t.Errorf("old cookie still works after logout: status = %d", rec.Code)
+		t.Errorf("old cookie still works after sign-out: status = %d", rec.Code)
 	}
 }
 
 func TestCrossOriginPostRejected(t *testing.T) {
 	srv := newTestServer(t)
-	rec := do(t, srv.Handler(), request{method: http.MethodPost, path: "/login",
-		form:   url.Values{"login": {testEmail}, "password": {testPassword}},
+	rec := do(t, srv.Handler(), request{method: http.MethodPost, path: "/sign-in",
+		form:   url.Values{"email": {testEmail}, "password": {testPassword}},
 		header: map[string]string{"Sec-Fetch-Site": "cross-site"}})
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("cross-site POST: status = %d, want 403", rec.Code)
@@ -287,7 +292,7 @@ func TestBrandingFromSettings(t *testing.T) {
 	storetest.MustExec(t, srv.Pool, `INSERT INTO settings (key, value) VALUES ('branding',
 		'{"display_name": "MyInc News", "primary_color": "#000080", "link_color_light": "red;}"}')`)
 
-	if body := get(t, srv.Handler(), "/login").Body.String(); !strings.Contains(body, "<title>Sign in | MyInc News</title>") {
+	if body := get(t, srv.Handler(), "/sign-in").Body.String(); !strings.Contains(body, "<title>Sign in | MyInc News</title>") {
 		t.Errorf("display name not applied:\n%s", body)
 	}
 	css := get(t, srv.Handler(), "/theme.css").Body.String()
@@ -302,7 +307,7 @@ func TestBrandingFromSettings(t *testing.T) {
 func TestUserTheme(t *testing.T) {
 	srv := newTestServer(t)
 	h := srv.Handler()
-	cookie := login(t, h)
+	cookie := signIn(t, h)
 	if body := do(t, h, request{path: "/", cookie: cookie}).Body.String(); strings.Contains(body, "data-theme") {
 		t.Error("theme 'system' should not set data-theme")
 	}
@@ -334,6 +339,24 @@ func TestTextColorOn(t *testing.T) {
 	for _, tt := range tests {
 		if got := textColorOn(tt.bg); got != tt.want {
 			t.Errorf("textColorOn(%q) = %q, want %q", tt.bg, got, tt.want)
+		}
+	}
+}
+
+func TestKnownSections(t *testing.T) {
+	all := []sources.Section{{Slug: "vulns"}, {Slug: "news"}, {Slug: "business"}}
+	tests := []struct {
+		in, want []string
+	}{
+		{nil, nil},
+		{[]string{"news"}, []string{"news"}},
+		{[]string{"news", "gone", "news"}, []string{"news"}},
+		{[]string{"vulns", "news", "business"}, nil},
+		{[]string{""}, nil},
+	}
+	for _, tt := range tests {
+		if got := knownSections(all, tt.in); !slices.Equal(got, tt.want) {
+			t.Errorf("knownSections(%q) = %q, want %q", tt.in, got, tt.want)
 		}
 	}
 }

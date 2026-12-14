@@ -2,21 +2,22 @@
 {{with .Content -}}
 <div class="op-rack">
   <section class="op-panel op-col-9 op-mt-1">
-    <h1 class="op-panel__header">Stories{{with .Stories}}<span class="op-panel__tag">{{len .}} on the board</span>{{end}}</h1>
+    <h1 class="op-panel__header op-lighten op-darken">Stories{{with .Pager.Total}}<span class="op-panel__tag">{{.}} on the board</span>{{end}}</h1>
     {{if not .Stories -}}
     <p class="op-empty op-fill op-center op-mt-1">{{if .Filtered}}Nothing in these sections right now.{{else}}No stories yet. They show up here as the sources are curated.{{end}}</p>
     {{- else -}}
     <ol class="stories op-list op-divided op-mt-1">
+      {{$first := .Pager.Offset}}
       {{range $i, $s := .Stories -}}
       <li>
-        <span class="rank">{{add $i 1}}</span>
+        <span class="rank">{{add $i $first}}</span>
         <div>
           <div class="title">
             {{if .Critical}}<abbr class="op-status op-status--crit" title="Critical">CRIT</abbr> {{end}}<a href="/s/{{.ID}}">{{.Title}}</a>
             {{if .URL}}<span class="op-hint">(<a href="{{.URL}}" rel="noopener noreferrer">{{.Domain}}</a>)</span>{{end}}
           </div>
           <div class="op-hint">
-            {{.Section}} · {{since .PublishedAt}}{{if gt .Sources 1}} · {{.Sources}} sources{{end}}
+            {{.Section}}{{with .Submitter}} · by {{.}}{{end}} · {{since .PublishedAt}}{{if gt .Sources 1}} · {{.Sources}} sources{{end}}
             · <a href="/s/{{.ID}}#comments">{{if eq .Comments 0}}discuss{{else if eq .Comments 1}}1 comment{{else}}{{.Comments}} comments{{end}}</a>
             · {{expiresIn .ExpiresAt}}
           </div>
@@ -24,12 +25,12 @@
       </li>
       {{- end}}
     </ol>
+    {{template "pager" .Pager}}
     {{- end}}
   </section>
   <fieldset class="op-panel op-col-3 op-mt-1">
-    <legend>Sections</legend>
-    <form class="op-stack" method="get" action="/">
-      <input type="hidden" name="filter" value="1">
+    <legend class="op-lighten op-darken">Sections</legend>
+    <form class="op-stack" method="post" action="/sections">
       <div class="op-stack op-mt-1">
         {{range .Sections}}<label class="op-check"><input type="checkbox" name="sections" value="{{.Slug}}"{{if .Checked}} checked{{end}}> {{.Name}}</label>{{end}}
       </div>

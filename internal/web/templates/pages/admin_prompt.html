@@ -3,7 +3,7 @@
 {{with .Content -}}
 <div class="op-rack">
   <section class="op-panel op-mt-1">
-    <h1 class="op-panel__header">Prompt</h1>
+    <h1 class="op-panel__header op-lighten op-darken">Prompt</h1>
     <div class="op-measure op-prose op-mt-1">
       <p>Every LLM call is put together in this order:</p>
       <ol>
@@ -23,7 +23,7 @@
   </section>
 
   <section class="op-panel op-mt-1">
-    <h2 class="op-panel__header">Global prompt</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Global prompt</h2>
     {{template "prompt_editor" .Editor}}
   </section>
 </div>

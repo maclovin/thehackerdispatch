@@ -5,7 +5,7 @@
     <span class="op-hint">{{if .Deleted}}[deleted]{{else}}{{.Author}}{{end}} · <a href="#c{{.ID}}">{{since .CreatedAt}}</a>{{if .Edited}} · edited{{end}}</span>
   </div>
   <div class="op-measure{{if .Deleted}} op-hint{{end}} op-prose">{{if .Deleted}}[deleted]{{else}}{{.Body}}{{end}}</div>
-  {{if not .Deleted -}}
+  {{if and .SignedIn (not .Deleted) -}}
   <div class="op-cluster op-slot">
     <a class="op-btn op-btn--sm" href="/c/{{.ID}}/reply">Reply</a>
     {{if .CanEdit}}<a class="op-btn op-btn--sm" href="/c/{{.ID}}/edit">Edit</a>{{end}}

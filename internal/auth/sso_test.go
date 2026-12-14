@@ -105,10 +105,10 @@ func (idp *fakeIdP) authorize(t *testing.T, authURL string, claims map[string]an
 func TestSSOFlow(t *testing.T) {
 	svc, pool, _ := newTestService(t)
 	idp := newFakeIdP(t)
-	sso := NewSSO(idp.srv.URL, "portal", "secret", "http://news.test/auth/callback")
+	sso := NewSSO(idp.srv.URL, "portal", "secret", "http://news.test/sign-in/callback")
 	ctx := context.Background()
 
-	login := func(claims map[string]any, nonce string) (Session, error) {
+	signIn := func(claims map[string]any, nonce string) (Session, error) {
 		t.Helper()
 		verifier := oauth2.GenerateVerifier()
 		authURL, err := sso.AuthCodeURL(ctx, "state-1", "nonce-1", verifier)
@@ -123,20 +123,20 @@ func TestSSOFlow(t *testing.T) {
 		if err != nil {
 			return Session{}, err
 		}
-		return svc.LoginSSO(ctx, c, "10.0.0.1", "test")
+		return svc.SignInSSO(ctx, c, "10.0.0.1", "test")
 	}
 
 	claims := map[string]any{"sub": "kc-123", "email": "Bob@Example.com", "email_verified": true, "name": "Bob Smith"}
-	session, err := login(claims, "nonce-1")
+	session, err := signIn(claims, "nonce-1")
 	if err != nil {
-		t.Fatalf("first SSO login: %v", err)
+		t.Fatalf("first SSO sign-in: %v", err)
 	}
 	user, err := svc.Authenticate(ctx, session.Token)
 	if err != nil || user.Email != "bob@example.com" || user.RealName != "Bob Smith" || user.Nickname != "" {
 		t.Fatalf("user = %+v, err = %v", user, err)
 	}
 
-	if _, err := login(claims, "nonce-1"); err != nil {
+	if _, err := signIn(claims, "nonce-1"); err != nil {
 		t.Fatal(err)
 	}
 	var count int
@@ -144,12 +144,12 @@ func TestSSOFlow(t *testing.T) {
 		t.Errorf("%d accounts for the subject, want 1 (err=%v)", count, err)
 	}
 
-	if _, err := login(claims, "another-nonce"); err == nil {
+	if _, err := signIn(claims, "another-nonce"); err == nil {
 		t.Error("a nonce mismatch must fail")
 	}
 }
 
-func TestLoginSSORules(t *testing.T) {
+func TestSignInSSORules(t *testing.T) {
 	svc, pool, _ := newTestService(t)
 	ctx := context.Background()
 	admin := addAdmin(t, svc)
@@ -164,7 +164,7 @@ func TestLoginSSORules(t *testing.T) {
 		{"local account with that email", Claims{Subject: "s3", Email: "alice@example.com", EmailVerified: true}, ErrLocalAccount},
 	}
 	for _, tt := range tests {
-		if _, err := svc.LoginSSO(ctx, tt.claims, "", ""); !errors.Is(err, tt.want) {
+		if _, err := svc.SignInSSO(ctx, tt.claims, "", ""); !errors.Is(err, tt.want) {
 			t.Errorf("%s: err = %v, want %v", tt.name, err, tt.want)
 		}
 	}
@@ -173,7 +173,7 @@ func TestLoginSSORules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	session, err := svc.LoginSSO(ctx, Claims{Subject: "kc-carol", Email: "carol@example.com", EmailVerified: true}, "", "")
+	session, err := svc.SignInSSO(ctx, Claims{Subject: "kc-carol", Email: "carol@example.com", EmailVerified: true}, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func TestLoginSSORules(t *testing.T) {
 	if _, err := pool.Exec(ctx, "UPDATE users SET banned_at = now() WHERE id = $1", id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.LoginSSO(ctx, Claims{Subject: "kc-carol", Email: "carol@example.com", EmailVerified: true}, "", ""); !errors.Is(err, ErrBanned) {
+	if _, err := svc.SignInSSO(ctx, Claims{Subject: "kc-carol", Email: "carol@example.com", EmailVerified: true}, "", ""); !errors.Is(err, ErrBanned) {
 		t.Errorf("banned: err = %v", err)
 	}
 
@@ -193,13 +193,13 @@ func TestLoginSSORules(t *testing.T) {
 	if err := svc.settings.SetAuth(ctx, settings.Auth{}, audit.Actor{Label: "test"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.LoginSSO(ctx, Claims{Subject: "kc-eve", Email: "eve@anywhere.org", EmailVerified: true}, "", ""); !errors.Is(err, ErrNoAccount) {
+	if _, err := svc.SignInSSO(ctx, Claims{Subject: "kc-eve", Email: "eve@anywhere.org", EmailVerified: true}, "", ""); !errors.Is(err, ErrNoAccount) {
 		t.Errorf("unknown email without a domain limit: err = %v, want ErrNoAccount", err)
 	}
 	if _, _, err := svc.CreateAccount(ctx, admin, NewAccount{Email: "dan@anywhere.org", Role: "member", AuthMode: "sso"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.LoginSSO(ctx, Claims{Subject: "kc-dan", Email: "dan@anywhere.org", EmailVerified: true}, "", ""); err != nil {
+	if _, err := svc.SignInSSO(ctx, Claims{Subject: "kc-dan", Email: "dan@anywhere.org", EmailVerified: true}, "", ""); err != nil {
 		t.Errorf("pre-registered account without a domain limit: %v", err)
 	}
 }

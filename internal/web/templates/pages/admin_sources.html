@@ -2,7 +2,7 @@
 {{template "admin_nav" .}}
 {{with .Content -}}
 <section class="op-panel op-mt-1">
-  <h1 class="op-panel__header">Sources{{with .Sources}}<span class="op-panel__tag">{{len .}} feeds</span>{{end}}</h1>
+  <h1 class="op-panel__header op-lighten op-darken">Sources{{with .Sources}}<span class="op-panel__tag">{{len .}} feeds</span>{{end}}</h1>
   <div class="op-cluster op-mt-1">
     <a class="op-btn" href="/admin/sources/new">Add source</a>
     <a class="op-btn" href="/admin/sources/import">Import OPML</a>

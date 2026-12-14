@@ -102,7 +102,7 @@ func newPasswordPage(me auth.User, problem string) passwordPage {
 type shownPassword struct {
 	Heading  string
 	Message  string
-	Login    string
+	Email    string
 	Password string
 	Continue string
 }

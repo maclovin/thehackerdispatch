@@ -50,14 +50,14 @@ func (s *Server) handleSSOStart(w http.ResponseWriter, r *http.Request) {
 	target, err := s.SSO.AuthCodeURL(r.Context(), st.State, st.Nonce, st.Verifier)
 	if err != nil {
 		s.Logger.Error("start SSO", "err", err)
-		http.Redirect(w, r, "/login?error=sso_failed", http.StatusSeeOther)
+		http.Redirect(w, r, "/sign-in?error=sso_failed", http.StatusSeeOther)
 		return
 	}
 	raw, _ := json.Marshal(st)
 	http.SetCookie(w, &http.Cookie{
 		Name:     ssoCookie,
 		Value:    base64.RawURLEncoding.EncodeToString(s.Box.Seal(raw)),
-		Path:     "/auth/",
+		Path:     "/sign-in/",
 		MaxAge:   int(ssoLifetime.Seconds()),
 		HttpOnly: true,
 		Secure:   s.BaseURL != nil && s.BaseURL.Scheme == "https",
@@ -74,9 +74,9 @@ func (s *Server) handleSSOCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	fail := func(code string, err error) {
 		s.Logger.Warn("SSO sign-in failed", "reason", code, "err", err)
-		http.Redirect(w, r, "/login?error="+url.QueryEscape(code), http.StatusSeeOther)
+		http.Redirect(w, r, "/sign-in?error="+url.QueryEscape(code), http.StatusSeeOther)
 	}
-	http.SetCookie(w, &http.Cookie{Name: ssoCookie, Path: "/auth/", MaxAge: -1})
+	http.SetCookie(w, &http.Cookie{Name: ssoCookie, Path: "/sign-in/", MaxAge: -1})
 
 	c, err := r.Cookie(ssoCookie)
 	if err != nil {
@@ -108,7 +108,7 @@ func (s *Server) handleSSOCallback(w http.ResponseWriter, r *http.Request) {
 		fail("sso_failed", err)
 		return
 	}
-	session, err := s.Auth.LoginSSO(r.Context(), claims, clientIP(r), r.UserAgent())
+	session, err := s.Auth.SignInSSO(r.Context(), claims, clientIP(r), r.UserAgent())
 	switch {
 	case errors.Is(err, auth.ErrDomainNotAllowed):
 		fail("sso_domain", err)

@@ -18,6 +18,7 @@ func (s *Server) addAdminUserRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /admin/users/{id}/mode", admin(s.handleUserMode))
 	mux.Handle("POST /admin/users/{id}/role", admin(s.handleUserRole))
 	mux.Handle("POST /admin/users/{id}/ban", admin(s.handleUserBan))
+	mux.Handle("POST /admin/users/{id}/posting", admin(s.handleUserPosting))
 	mux.Handle("POST /admin/users/{id}/delete", admin(s.handleUserDelete))
 	mux.Handle("POST /admin/sessions/end-all", admin(s.handleEndAllSessions))
 }
@@ -49,6 +50,7 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 		RealName: r.PostFormValue("real_name"),
 		Role:     r.PostFormValue("role"),
 		AuthMode: r.PostFormValue("auth_mode"),
+		CanPost:  r.PostFormValue("can_post") != "",
 	}
 	id, password, err := s.Auth.CreateAccount(r.Context(), me, form)
 	if err != nil {
@@ -66,8 +68,8 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 	s.renderPassword(w, r, shownPassword{
 		Heading: "Account created",
 		Message: "Send these credentials to the person through a private channel. The password works once, " +
-			"for 72 hours: at the first sign-in they get a new password that only they will see.",
-		Login:    form.Email,
+			"for 72 hours: at the first sign-in they choose their own password.",
+		Email:    form.Email,
 		Password: password,
 		Continue: fmt.Sprintf("/admin/users/%d", id),
 	})
@@ -127,6 +129,12 @@ func (s *Server) handleUserRole(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) handleUserPosting(w http.ResponseWriter, r *http.Request) {
+	s.userAction(w, r, func(me auth.User, id int64) error {
+		return s.Auth.SetCanPost(r.Context(), me, id, r.PostFormValue("allowed") == "true")
+	})
+}
+
 func (s *Server) handleUserBan(w http.ResponseWriter, r *http.Request) {
 	s.userAction(w, r, func(me auth.User, id int64) error {
 		return s.Auth.SetBanned(r.Context(), me, id, r.PostFormValue("banned") == "true")
@@ -180,15 +188,15 @@ func (s *Server) passwordAction(w http.ResponseWriter, r *http.Request, heading 
 		s.serverError(w, r, err)
 		return
 	}
-	login := account.Email
+	email := account.Email
 	if account.IsMaster {
-		login = auth.MasterNickname
+		email = auth.MasterNickname
 	}
 	s.renderPassword(w, r, shownPassword{
 		Heading: heading,
 		Message: "Send it to the person through a private channel. It works once, for 72 hours; " +
 			"their sessions were signed out.",
-		Login:    login,
+		Email:    email,
 		Password: password,
 		Continue: fmt.Sprintf("/admin/users/%d", id),
 	})

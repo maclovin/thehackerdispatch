@@ -19,8 +19,6 @@ import (
 	"github.com/maclovin/thehackerdispatch/internal/sources"
 )
 
-const boardLimit = 100
-
 type boardStory struct {
 	ID          int64
 	Title       string
@@ -31,6 +29,7 @@ type boardStory struct {
 	Critical    bool
 	Sources     int
 	Comments    int
+	Submitter   string
 }
 
 func (s boardStory) Domain() string { return domainOf(s.URL) }
@@ -44,56 +43,46 @@ type boardPage struct {
 	Stories  []boardStory
 	Sections []sectionFilter
 	Filtered bool
+	Pager    pager
+}
+
+const sectionsCookie = "hd_sections"
+
+// knownSections keeps the slugs that still exist; choosing all of them is no filter.
+func knownSections(all []sources.Section, slugs []string) []string {
+	var selected []string
+	for _, slug := range slugs {
+		if slices.ContainsFunc(all, func(sec sources.Section) bool { return sec.Slug == slug }) && !slices.Contains(selected, slug) {
+			selected = append(selected, slug)
+		}
+	}
+	if len(selected) == len(all) {
+		return nil
+	}
+	return selected
 }
 
 func (s *Server) handleBoard(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	me, _ := currentUser(r)
 	all, err := s.Sources.Sections(ctx)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	selected := me.PreferredSections
-	if r.URL.Query().Get("filter") == "1" {
-		selected = nil
-		for _, slug := range r.URL.Query()["sections"] {
-			if slices.ContainsFunc(all, func(sec sources.Section) bool { return sec.Slug == slug }) {
-				selected = append(selected, slug)
-			}
-		}
-		if len(selected) == len(all) {
-			selected = nil
-		}
-		if err := s.Auth.SetPreferredSections(ctx, me, selected); err != nil {
-			s.serverError(w, r, err)
-			return
-		}
+	var selected []string
+	if c, err := r.Cookie(sectionsCookie); err == nil {
+		selected = knownSections(all, strings.Split(c.Value, "."))
 	}
-	if selected == nil {
-		selected = []string{}
-	}
-
-	rows, err := s.Pool.Query(ctx, `
-		SELECT s.id, s.title, sec.name, coalesce(l.url, ''), s.published_at, s.expires_at, s.priority = 'critical',
-		       (SELECT count(*) FROM story_links WHERE story_id = s.id), s.comment_count
-		FROM stories s
-		JOIN sections sec ON sec.id = s.section_id
-		LEFT JOIN story_links l ON l.story_id = s.id AND l.is_primary
-		WHERE s.status = 'published' AND (s.expires_at IS NULL OR s.expires_at > now())
-		  AND (cardinality($2::text[]) = 0 OR sec.slug = ANY($2))
-		ORDER BY s.published_at DESC, s.id DESC
-		LIMIT $1`, boardLimit, selected)
+	stories, pages, err := s.liveStories(ctx, r, selected)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	stories, err := pgx.CollectRows(rows, pgx.RowToStructByPos[boardStory])
-	if err != nil {
-		s.serverError(w, r, err)
+	if len(stories) == 0 && pages.Page > 1 {
+		s.renderError(w, r, http.StatusNotFound, "This page doesn't exist.")
 		return
 	}
-	page := boardPage{Stories: stories, Filtered: len(selected) > 0}
+	page := boardPage{Stories: stories, Filtered: len(selected) > 0, Pager: pages}
 	for _, sec := range all {
 		page.Sections = append(page.Sections, sectionFilter{Section: sec, Checked: len(selected) == 0 || slices.Contains(selected, sec.Slug)})
 	}
@@ -128,6 +117,35 @@ type storyPage struct {
 	Updates      []storyUpdate
 	Thread       []commentNode
 	Form         storyForm
+	SignedIn     bool
+}
+
+// handleSectionFilter saves the section filter in a cookie, so the board keeps it.
+func (s *Server) handleSectionFilter(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	all, err := s.Sources.Sections(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	cookie := &http.Cookie{
+		Name:     sectionsCookie,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   s.BaseURL != nil && s.BaseURL.Scheme == "https",
+		SameSite: http.SameSiteLaxMode,
+	}
+	if selected := knownSections(all, r.PostForm["sections"]); len(selected) > 0 {
+		cookie.Value = strings.Join(selected, ".")
+		cookie.MaxAge = 400 * 24 * 60 * 60
+	} else {
+		cookie.MaxAge = -1
+	}
+	http.SetCookie(w, cookie)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) handleStory(w http.ResponseWriter, r *http.Request) {
@@ -148,13 +166,15 @@ func (s *Server) renderStory(w http.ResponseWriter, r *http.Request, id int64, s
 	)
 	err := s.Pool.QueryRow(ctx, `
 		SELECT s.id, s.title, sec.name, coalesce(l.url, ''), s.published_at, s.expires_at, s.priority = 'critical',
-		       s.comment_count, s.summary_md, s.why_it_matters, s.tldr, s.model
+		       s.comment_count, s.summary_md, s.why_it_matters, s.tldr, s.model,
+		       CASE WHEN s.submitted_by IS NULL THEN '' ELSE coalesce(u.nickname, '[deleted]') END
 		FROM stories s
 		JOIN sections sec ON sec.id = s.section_id
 		LEFT JOIN story_links l ON l.story_id = s.id AND l.is_primary
+		LEFT JOIN users u ON u.id = s.submitted_by
 		WHERE s.id = $1 AND s.status = 'published' AND (s.expires_at IS NULL OR s.expires_at > now())`, id).
 		Scan(&p.ID, &p.Title, &p.Section, &p.URL, &p.PublishedAt, &p.ExpiresAt, &p.Critical,
-			&p.Comments, &summary, &p.WhyItMatters, &p.TLDR, &p.Model)
+			&p.Comments, &summary, &p.WhyItMatters, &p.TLDR, &p.Model, &p.Submitter)
 	if errors.Is(err, pgx.ErrNoRows) {
 		s.renderError(w, r, http.StatusNotFound, "This story doesn't exist, or it has expired.")
 		return
@@ -165,6 +185,7 @@ func (s *Server) renderStory(w http.ResponseWriter, r *http.Request, id int64, s
 	}
 	p.Summary = renderMarkdown(summary)
 	p.Form = form
+	p.SignedIn = me.ID != 0
 
 	rows, err := s.Pool.Query(ctx, `
 		SELECT l.url, l.title, coalesce(src.name, '')

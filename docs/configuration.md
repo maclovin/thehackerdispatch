@@ -23,7 +23,7 @@ Keep a copy and don't change it. With a different key, the app can't read the sa
 
 Any OpenID Connect provider should work; it is tested with Keycloak. Set the three `OIDC_*` variables together, or none to use only local accounts.
 
-- The client must be confidential, with the redirect URI `<BASE_URL>/auth/callback`.
+- The client must be confidential, with the redirect URI `<BASE_URL>/sign-in/callback`.
 - Users need a verified email (`email_verified: true`). If **settings**, in the admin panel, limits sign-in to company email domains, the email must be in one of them.
-- With the domain limit on, accounts are created on the first login. With it off, SSO only signs in accounts an admin created in **users**.
+- With the domain limit on, accounts are created on the first sign-in. With it off, SSO only signs in accounts an admin created in **users**.
 - Each account uses either SSO or a local password. An admin can switch it in **users**.

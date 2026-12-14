@@ -9,14 +9,15 @@ import (
 
 type Auth struct {
 	SessionLifetimeHours int      `json:"session_lifetime_hours"`
-	MaxFailedLogins      int      `json:"max_failed_logins"`
-	LoginWaitMinutes     int      `json:"login_wait_minutes"`
+	MaxFailedSignIns     int      `json:"max_failed_sign_ins"`
+	SignInWaitMinutes    int      `json:"sign_in_wait_minutes"`
 	RestrictEmailDomains bool     `json:"restrict_email_domains"`
 	AllowedEmailDomains  []string `json:"allowed_email_domains"`
+	PublicRead           bool     `json:"public_read"`
 }
 
 func DefaultAuth() Auth {
-	return Auth{SessionLifetimeHours: 12, MaxFailedLogins: 5, LoginWaitMinutes: 15}
+	return Auth{SessionLifetimeHours: 12, MaxFailedSignIns: 5, SignInWaitMinutes: 15}
 }
 
 func (a Auth) EmailAllowed(email string) bool {
@@ -55,8 +56,8 @@ func (a Auth) SessionLifetime() time.Duration {
 	return time.Duration(a.SessionLifetimeHours) * time.Hour
 }
 
-func (a Auth) LoginWait() time.Duration {
-	return time.Duration(a.LoginWaitMinutes) * time.Minute
+func (a Auth) SignInWait() time.Duration {
+	return time.Duration(a.SignInWaitMinutes) * time.Minute
 }
 
 func (s *Store) Auth(ctx context.Context) (Auth, error) {
@@ -78,11 +79,11 @@ func (s *Store) Auth(ctx context.Context) (Auth, error) {
 	if a.SessionLifetimeHours < 1 || a.SessionLifetimeHours > 24*30 {
 		a.SessionLifetimeHours = def.SessionLifetimeHours
 	}
-	if a.MaxFailedLogins < 1 {
-		a.MaxFailedLogins = def.MaxFailedLogins
+	if a.MaxFailedSignIns < 1 {
+		a.MaxFailedSignIns = def.MaxFailedSignIns
 	}
-	if a.LoginWaitMinutes < 1 {
-		a.LoginWaitMinutes = def.LoginWaitMinutes
+	if a.SignInWaitMinutes < 1 {
+		a.SignInWaitMinutes = def.SignInWaitMinutes
 	}
 	return a, nil
 }

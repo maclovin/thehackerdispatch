@@ -1255,6 +1255,10 @@
   .op-rule-top { box-shadow: inset 0 1px 0 var(--op-border-divider); }
   .op-rule-start { box-shadow: inset 1px 0 0 var(--op-border-divider); }
 
+  .op-lighten { --op-veil-light: linear-gradient(rgb(255 255 255 / 0.1) 0 0); }
+  .op-darken { --op-veil-dark: linear-gradient(rgb(0 0 0 / 0.1) 0 0); }
+  :is(.op-lighten, .op-darken) { background-image: var(--op-veil-dark, none), var(--op-veil-light, none); }
+
   /* Running text keeps a readable measure inside wide panels. */
   .op-measure { max-width: 72ch; }
 

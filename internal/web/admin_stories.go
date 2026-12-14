@@ -19,28 +19,20 @@ func (s *Server) addAdminStoryRoutes(mux *http.ServeMux) {
 
 type storiesPage struct {
 	Stories []boardStory
+	Pager   pager
 }
 
 func (s *Server) handleStories(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.Pool.Query(r.Context(), `
-		SELECT s.id, s.title, sec.name, coalesce(l.url, ''), s.published_at, s.expires_at, s.priority = 'critical',
-		       (SELECT count(*) FROM story_links WHERE story_id = s.id), s.comment_count
-		FROM stories s
-		JOIN sections sec ON sec.id = s.section_id
-		LEFT JOIN story_links l ON l.story_id = s.id AND l.is_primary
-		WHERE s.status = 'published' AND (s.expires_at IS NULL OR s.expires_at > now())
-		ORDER BY s.published_at DESC, s.id DESC
-		LIMIT $1`, boardLimit)
+	list, pages, err := s.liveStories(r.Context(), r, nil)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[boardStory])
-	if err != nil {
-		s.serverError(w, r, err)
+	if len(list) == 0 && pages.Page > 1 {
+		s.renderError(w, r, http.StatusNotFound, "This page doesn't exist.")
 		return
 	}
-	s.render(w, r, http.StatusOK, "admin_stories", "Stories", storiesPage{Stories: list})
+	s.render(w, r, http.StatusOK, "admin_stories", "Stories", storiesPage{Stories: list, Pager: pages})
 }
 
 func (s *Server) handleStoryDelete(w http.ResponseWriter, r *http.Request) {
@@ -62,5 +54,9 @@ func (s *Server) handleStoryDelete(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	redirect(w, r, "/admin/stories")
+	back := "/admin/stories"
+	if n := pageNumber(r); n > 1 {
+		back += "?page=" + strconv.Itoa(n)
+	}
+	redirect(w, r, back)
 }

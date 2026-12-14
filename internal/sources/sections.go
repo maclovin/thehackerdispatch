@@ -187,11 +187,6 @@ func (s *Store) DeleteSection(ctx context.Context, id int64, actor audit.Actor) 
 		if err != nil {
 			return mapSectionError(err)
 		}
-		if _, err := tx.Exec(ctx, `
-			UPDATE users SET preferred_sections = array_remove(preferred_sections, $1)
-			WHERE $1 = ANY(preferred_sections)`, slug); err != nil {
-			return err
-		}
 		return audit.Record(ctx, tx, actor.Entry("section.deleted", sectionTarget(id), map[string]any{"slug": slug}))
 	})
 }

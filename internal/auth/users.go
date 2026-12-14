@@ -44,22 +44,23 @@ var (
 )
 
 type Account struct {
-	ID          int64
-	Email       string
-	Nickname    string
-	RealName    string
-	Role        string
-	AuthMode    string
-	IsMaster    bool
-	Banned      bool
-	MustRotate  bool
-	LastLoginAt *time.Time
-	CreatedAt   time.Time
-	Sessions    int
+	ID           int64
+	Email        string
+	Nickname     string
+	RealName     string
+	Role         string
+	AuthMode     string
+	IsMaster     bool
+	Banned       bool
+	MustRotate   bool
+	CanPost      bool
+	LastSignInAt *time.Time
+	CreatedAt    time.Time
+	Sessions     int
 }
 
 const accountColumns = `u.id, coalesce(u.email, ''), coalesce(u.nickname, ''), u.real_name, u.role, u.auth_mode,
-	u.is_master, u.banned_at IS NOT NULL, u.must_rotate, u.last_login_at, u.created_at,
+	u.is_master, u.banned_at IS NOT NULL, u.must_rotate, u.can_post, u.last_sign_in_at, u.created_at,
 	(SELECT count(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > now())`
 
 func (s *Service) Accounts(ctx context.Context) ([]Account, error) {
@@ -87,6 +88,7 @@ type NewAccount struct {
 	RealName string
 	Role     string
 	AuthMode string
+	CanPost  bool
 }
 
 func (s *Service) CreateAccount(ctx context.Context, actor User, in NewAccount) (int64, string, error) {
@@ -124,9 +126,9 @@ func (s *Service) CreateAccount(ctx context.Context, actor User, in NewAccount) 
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
-			INSERT INTO users (auth_mode, email, real_name, role, password_hash, password_temp_expires_at, must_rotate)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-			in.AuthMode, email, in.RealName, in.Role, hash, expires, in.AuthMode == "local").Scan(&id)
+			INSERT INTO users (auth_mode, email, real_name, role, password_hash, password_temp_expires_at, must_rotate, can_post)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+			in.AuthMode, email, in.RealName, in.Role, hash, expires, in.AuthMode == "local", in.CanPost).Scan(&id)
 		if isUnique(err) {
 			return ErrEmailTaken
 		}
@@ -134,7 +136,7 @@ func (s *Service) CreateAccount(ctx context.Context, actor User, in NewAccount) 
 			return err
 		}
 		return audit.Record(ctx, tx, actor.Actor().Entry("user.created", userTarget(id),
-			map[string]any{"email": email, "role": in.Role, "auth_mode": in.AuthMode}))
+			map[string]any{"email": email, "role": in.Role, "auth_mode": in.AuthMode, "can_post": in.CanPost}))
 	})
 	if err != nil {
 		return 0, "", err
@@ -159,7 +161,7 @@ func (s *Service) SetAuthMode(ctx context.Context, actor User, targetID int64, m
 		return "", err
 	}
 	if mode != "sso" && mode != "local" {
-		return "", fmt.Errorf("%w: unknown login mode", ErrForbidden)
+		return "", fmt.Errorf("%w: unknown sign-in mode", ErrForbidden)
 	}
 	if mode == target.AuthMode {
 		return "", nil
@@ -201,6 +203,23 @@ func (s *Service) SetBanned(ctx context.Context, actor User, targetID int64, ban
 		return s.changeAndRevoke(ctx, actor, targetID, "user.banned", "UPDATE users SET banned_at = now() WHERE id = $1")
 	}
 	return s.changeAndRevoke(ctx, actor, targetID, "user.unbanned", "UPDATE users SET banned_at = NULL WHERE id = $1")
+}
+
+// SetCanPost needs no new sessions: the flag is read on every request.
+func (s *Service) SetCanPost(ctx context.Context, actor User, targetID int64, allowed bool) error {
+	if _, err := s.manageable(ctx, actor, targetID, false); err != nil {
+		return err
+	}
+	action := "user.posting_revoked"
+	if allowed {
+		action = "user.posting_allowed"
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "UPDATE users SET can_post = $2 WHERE id = $1", targetID, allowed); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, actor.Actor().Entry(action, userTarget(targetID), nil))
+	})
 }
 
 func (s *Service) DeleteUser(ctx context.Context, actor User, targetID int64) error {
@@ -343,14 +362,6 @@ func (s *Service) SetTheme(ctx context.Context, user User, theme string) error {
 		theme = "system"
 	}
 	_, err := s.pool.Exec(ctx, "UPDATE users SET theme = $2 WHERE id = $1", user.ID, theme)
-	return err
-}
-
-func (s *Service) SetPreferredSections(ctx context.Context, user User, slugs []string) error {
-	if slugs == nil {
-		slugs = []string{}
-	}
-	_, err := s.pool.Exec(ctx, "UPDATE users SET preferred_sections = $2 WHERE id = $1", user.ID, slugs)
 	return err
 }
 

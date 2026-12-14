@@ -33,6 +33,7 @@ type commentNode struct {
 	Vote      voteWidget
 	CanEdit   bool
 	CanDelete bool
+	SignedIn  bool
 	Replies   []commentNode
 }
 
@@ -61,6 +62,7 @@ func (v voteWidget) DownValue() int {
 func buildNodes(storyID int64, comments []*discuss.Comment, me auth.User) []commentNode {
 	nodes := make([]commentNode, 0, len(comments))
 	for _, c := range comments {
+		signedIn := me.ID != 0
 		own := c.UserID != nil && *c.UserID == me.ID
 		nodes = append(nodes, commentNode{
 			ID:        c.ID,
@@ -70,9 +72,10 @@ func buildNodes(storyID int64, comments []*discuss.Comment, me auth.User) []comm
 			Deleted:   c.Deleted,
 			Edited:    c.EditedAt != nil,
 			CreatedAt: c.CreatedAt,
-			Vote:      voteWidget{CommentID: c.ID, Points: c.Points, MyVote: c.MyVote, CanVote: !own && !c.Deleted},
+			Vote:      voteWidget{CommentID: c.ID, Points: c.Points, MyVote: c.MyVote, CanVote: signedIn && !own && !c.Deleted},
 			CanEdit:   c.CanEdit(me.ID),
 			CanDelete: !c.Deleted && (own || me.IsAdmin()),
+			SignedIn:  signedIn,
 			Replies:   buildNodes(storyID, c.Replies, me),
 		})
 	}

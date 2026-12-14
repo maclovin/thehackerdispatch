@@ -17,13 +17,18 @@
   {{/* A page can define "body" to replace the frame. */ -}}
   {{block "body" .}}
   <div class="op-container page">
-    <header class="topbar op-mb-1">
+    <header class="topbar">
       <a class="brand" href="/">{{.Brand.DisplayName}}</a>
       {{with .User -}}
       <nav>
-        <a href="/account">{{if .Nickname}}{{.Nickname}}{{else}}account{{end}}</a>
+        {{if .CanPostStories}}<a href="/submit">submit</a>{{end}}
+        <a href="/account">account</a>
         {{if .IsAdmin}}<a href="/admin">admin panel</a>{{end}}
-        <form class="op-inline" method="post" action="/logout"><button type="submit">logout</button></form>
+        <form class="op-inline" method="post" action="/sign-out"><button type="submit">sign out</button></form>
+      </nav>
+      {{- else -}}
+      <nav>
+        <a href="/sign-in{{with .Next}}{{if ne . "/"}}?next={{.}}{{end}}{{end}}">sign in</a>
       </nav>
       {{- end}}
     </header>

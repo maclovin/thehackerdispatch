@@ -4,23 +4,24 @@
 {{with .Error}}<p class="op-notice op-notice--warn op-mt-1" role="alert">{{.}}</p>{{end}}
 <div class="op-rack">
   <section class="op-panel op-col-lg-6 op-mt-1">
-    <h1 class="op-panel__header">{{with .Account}}{{with .Nickname}}{{.}}{{else}}(no nickname yet){{end}}{{end}}<a class="op-btn op-push" href="/admin/users">All users</a></h1>
+    <h1 class="op-panel__header op-lighten op-darken">{{with .Account}}{{with .Nickname}}{{.}}{{else}}(no nickname yet){{end}}{{end}}<a class="op-btn op-push" href="/admin/users">All users</a></h1>
     <table class="op-table op-mt-1">
       <tbody>
         {{with .Account -}}
         <tr><th>Person</th><td>{{if .IsMaster}}master account (break-glass){{else}}{{.RealName}} &lt;{{.Email}}&gt;{{end}}</td></tr>
         <tr><th>Sign-in</th><td>{{if eq .AuthMode "sso"}}SSO{{else}}password{{if .MustRotate}} (temporary, not changed yet){{end}}{{end}}</td></tr>
         <tr><th>Role</th><td>{{.Role}}</td></tr>
+        <tr><th>Posting</th><td>{{if eq .Role "admin"}}always (admin){{else if .CanPost}}allowed{{else}}not allowed{{end}}</td></tr>
         <tr><th>Status</th><td>{{if .Banned}}banned{{else}}active{{end}}</td></tr>
         <tr><th>Created</th><td>{{since .CreatedAt}}</td></tr>
-        <tr><th>Last sign-in</th><td>{{ago .LastLoginAt}}</td></tr>
+        <tr><th>Last sign-in</th><td>{{ago .LastSignInAt}}</td></tr>
         {{- end}}
       </tbody>
     </table>
   </section>
 
   <section class="op-panel op-col-lg-6 op-mt-1">
-    <h2 class="op-panel__header">Actions</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Actions</h2>
     {{if .Self -}}
     <p class="op-notice op-notice--info op-mt-1">This is your own account: change it from <a href="/account">your account page</a>.</p>
     {{- else -}}
@@ -45,11 +46,18 @@
               hx-confirm="Delete this account? Their comments become [deleted].">Delete</button>
       {{- end}}
     </div>
+    {{if not .Account.IsMaster -}}
+    {{$admin := eq .Account.Role "admin"}}
+    <form class="op-stack op-mt-2" method="post" action="/admin/users/{{$id}}/posting" hx-post="/admin/users/{{$id}}/posting" hx-trigger="change">
+      <label class="op-check"><input type="checkbox" name="allowed" value="true"{{if or $admin .Account.CanPost}} checked{{end}}{{if $admin}} disabled{{end}}> Can post stories</label>
+      <span class="op-hint op-mt-half">{{if $admin}}Admins can always post.{{else}}Saved as soon as you change it.{{end}}</span>
+    </form>
+    {{- end}}
     {{- end}}
   </section>
 
   <section class="op-panel op-mt-1">
-    <h2 class="op-panel__header">Sessions</h2>
+    <h2 class="op-panel__header op-lighten op-darken">Sessions</h2>
     {{if not .Sessions}}<p class="op-empty op-mt-1">No open sessions.</p>{{else -}}
     <div class="op-scroll op-mt-1">
       <table class="op-table">

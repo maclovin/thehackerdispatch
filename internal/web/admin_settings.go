@@ -60,10 +60,11 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		MinGapMinutes: atoi("min_gap_minutes")}
 	authSettings := settings.Auth{
 		RestrictEmailDomains: r.PostFormValue("restrict_domains") != "",
+		PublicRead:           r.PostFormValue("public_read") != "",
 		AllowedEmailDomains:  settings.ParseDomains(r.PostFormValue("allowed_domains")),
 		SessionLifetimeHours: atoi("session_lifetime_hours"),
-		MaxFailedLogins:      atoi("max_failed_logins"),
-		LoginWaitMinutes:     atoi("login_wait_minutes"),
+		MaxFailedSignIns:     atoi("max_failed_sign_ins"),
+		SignInWaitMinutes:    atoi("sign_in_wait_minutes"),
 	}
 	branding := settings.Branding{
 		DisplayName:       strings.TrimSpace(r.PostFormValue("display_name")),

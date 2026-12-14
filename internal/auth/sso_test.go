@@ -17,6 +17,9 @@ import (
 
 	"github.com/go-jose/go-jose/v4"
 	"golang.org/x/oauth2"
+
+	"github.com/maclovin/thehackerdispatch/internal/audit"
+	"github.com/maclovin/thehackerdispatch/internal/settings"
 )
 
 type fakeIdP struct {
@@ -184,5 +187,19 @@ func TestLoginSSORules(t *testing.T) {
 	}
 	if _, err := svc.LoginSSO(ctx, Claims{Subject: "kc-carol", Email: "carol@example.com", EmailVerified: true}, "", ""); !errors.Is(err, ErrBanned) {
 		t.Errorf("banned: err = %v", err)
+	}
+
+	// Without the domain limit, only accounts an admin created can sign in.
+	if err := svc.settings.SetAuth(ctx, settings.Auth{}, audit.Actor{Label: "test"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.LoginSSO(ctx, Claims{Subject: "kc-eve", Email: "eve@anywhere.org", EmailVerified: true}, "", ""); !errors.Is(err, ErrNoAccount) {
+		t.Errorf("unknown email without a domain limit: err = %v, want ErrNoAccount", err)
+	}
+	if _, _, err := svc.CreateAccount(ctx, admin, NewAccount{Email: "dan@anywhere.org", Role: "member", AuthMode: "sso"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.LoginSSO(ctx, Claims{Subject: "kc-dan", Email: "dan@anywhere.org", EmailVerified: true}, "", ""); err != nil {
+		t.Errorf("pre-registered account without a domain limit: %v", err)
 	}
 }

@@ -12,7 +12,7 @@ func (s *Server) addAccountRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /account", user(s.handleAccount))
 	mux.Handle("POST /account", user(s.handleAccountSave))
 	mux.Handle("GET /account/password", user(s.handlePasswordPage))
-	mux.Handle("POST /account/password", user(s.handlePasswordRotate))
+	mux.Handle("POST /account/password", user(s.handlePasswordChange))
 	mux.Handle("POST /account/sessions/{id}/end", user(s.handleEndSession))
 	mux.Handle("POST /account/sessions/end-others", user(s.handleEndOtherSessions))
 }
@@ -82,6 +82,8 @@ func (s *Server) handleAccountSave(w http.ResponseWriter, r *http.Request) {
 type passwordPage struct {
 	Me    auth.User
 	Error string
+	Min   int
+	Max   int
 }
 
 func (s *Server) handlePasswordPage(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +92,11 @@ func (s *Server) handlePasswordPage(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusNotFound, "Your account signs in with SSO; its password is managed there.")
 		return
 	}
-	s.render(w, r, http.StatusOK, "account_password", "Password", passwordPage{Me: me})
+	s.render(w, r, http.StatusOK, "account_password", "Password", newPasswordPage(me, ""))
+}
+
+func newPasswordPage(me auth.User, problem string) passwordPage {
+	return passwordPage{Me: me, Error: problem, Min: auth.MinPasswordLength, Max: auth.MaxPasswordLength}
 }
 
 type shownPassword struct {
@@ -101,28 +107,28 @@ type shownPassword struct {
 	Continue string
 }
 
-func (s *Server) handlePasswordRotate(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handlePasswordChange(w http.ResponseWriter, r *http.Request) {
 	me, _ := currentUser(r)
-	password, err := s.Auth.RotatePassword(r.Context(), me, r.PostFormValue("current"), sessionToken(r))
+	password := r.PostFormValue("password")
+	if password != r.PostFormValue("confirm") {
+		s.render(w, r, http.StatusUnprocessableEntity, "account_password", "Password",
+			newPasswordPage(me, "the new password and its confirmation don't match"))
+		return
+	}
+	err := s.Auth.ChangePassword(r.Context(), me, r.PostFormValue("current"), password, sessionToken(r))
 	switch {
-	case errors.Is(err, auth.ErrWrongPassword):
-		s.render(w, r, http.StatusUnprocessableEntity, "account_password", "Password", passwordPage{Me: me, Error: err.Error()})
+	case errors.Is(err, auth.ErrWrongPassword), errors.Is(err, auth.ErrPasswordLength), errors.Is(err, auth.ErrSamePassword):
+		s.render(w, r, http.StatusUnprocessableEntity, "account_password", "Password", newPasswordPage(me, err.Error()))
 		return
 	case err != nil:
 		s.serverError(w, r, err)
 		return
 	}
-	login := me.Email
-	if me.IsMaster {
-		login = auth.MasterNickname
+	if me.MustRotate {
+		redirect(w, r, "/")
+		return
 	}
-	s.renderPassword(w, r, shownPassword{
-		Heading:  "Your new password",
-		Message:  "Save it in your password manager now: it won't be shown again. Your other sessions were signed out.",
-		Login:    login,
-		Password: password,
-		Continue: "/",
-	})
+	redirect(w, r, "/account?saved=1")
 }
 
 func (s *Server) renderPassword(w http.ResponseWriter, r *http.Request, p shownPassword) {

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -25,6 +26,14 @@ var (
 	ErrNicknameTaken   = errors.New("this nickname is taken")
 	ErrInvalidNickname = errors.New("nicknames have 3 to 24 characters: lowercase letters, digits, - and _")
 	ErrWrongPassword   = errors.New("the current password is wrong")
+	ErrPasswordLength  = fmt.Errorf("passwords have %d to %d characters", MinPasswordLength, MaxPasswordLength)
+	ErrSamePassword    = errors.New("choose a password different from the current one")
+)
+
+// Long passphrases are welcome; the cap only bounds the hashing work.
+const (
+	MinPasswordLength = 12
+	MaxPasswordLength = 128
 )
 
 const tempPasswordLifetime = 72 * time.Hour
@@ -238,8 +247,7 @@ func (s *Service) issueTempPassword(ctx context.Context, actor User, targetID in
 		return "", err
 	}
 	err = s.changeAndRevoke(ctx, actor, targetID, action, `
-		UPDATE users SET password_hash = $2, password_temp_expires_at = $3, must_rotate = true,
-			failed_logins = 0, locked_until = NULL
+		UPDATE users SET password_hash = $2, password_temp_expires_at = $3, must_rotate = true
 		WHERE id = $1`, hash, time.Now().Add(tempPasswordLifetime))
 	if err != nil {
 		return "", err
@@ -279,30 +287,33 @@ func (s *Service) checkEmail(ctx context.Context, raw string) (string, error) {
 	return email, nil
 }
 
-func (s *Service) RotatePassword(ctx context.Context, user User, current, keepToken string) (string, error) {
+// ChangePassword sets a password the user chose. Right after a temporary password the current one isn't asked again.
+func (s *Service) ChangePassword(ctx context.Context, user User, current, password, keepToken string) error {
 	var (
 		hash       *string
 		mustRotate bool
 	)
 	if err := s.pool.QueryRow(ctx, "SELECT password_hash, must_rotate FROM users WHERE id = $1 AND auth_mode = 'local'",
 		user.ID).Scan(&hash, &mustRotate); err != nil || hash == nil {
-		return "", ErrForbidden
+		return ErrForbidden
 	}
 	if !mustRotate {
 		ok, err := VerifyPassword(current, *hash)
 		if err != nil || !ok {
-			return "", ErrWrongPassword
+			return ErrWrongPassword
 		}
 	}
-	password, err := GeneratePassword()
-	if err != nil {
-		return "", err
+	if n := utf8.RuneCountInString(password); n < MinPasswordLength || n > MaxPasswordLength {
+		return ErrPasswordLength
+	}
+	if same, err := VerifyPassword(password, *hash); err == nil && same {
+		return ErrSamePassword
 	}
 	newHash, err := HashPassword(password)
 	if err != nil {
-		return "", err
+		return err
 	}
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
 			UPDATE users SET password_hash = $2, must_rotate = false, password_temp_expires_at = NULL WHERE id = $1`,
 			user.ID, newHash); err != nil {
@@ -313,10 +324,6 @@ func (s *Service) RotatePassword(ctx context.Context, user User, current, keepTo
 		}
 		return audit.Record(ctx, tx, user.Actor().Entry("user.password_changed", userTarget(user.ID), nil))
 	})
-	if err != nil {
-		return "", err
-	}
-	return password, nil
 }
 
 func (s *Service) SetNickname(ctx context.Context, user User, nickname string) error {

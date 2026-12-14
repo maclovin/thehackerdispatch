@@ -51,26 +51,35 @@ func TestLocalAccountLifecycle(t *testing.T) {
 	if !dan.MustRotate || dan.ID != id {
 		t.Fatalf("dan = %+v", dan)
 	}
-	fresh, err := svc.RotatePassword(ctx, dan, "", first.Token)
-	if err != nil || fresh == temp {
-		t.Fatalf("RotatePassword: %v", err)
+	if err := svc.ChangePassword(ctx, dan, "", "too short", first.Token); !errors.Is(err, ErrPasswordLength) {
+		t.Errorf("short password: err = %v", err)
+	}
+	if err := svc.ChangePassword(ctx, dan, "", temp, first.Token); !errors.Is(err, ErrSamePassword) {
+		t.Errorf("keeping the temporary password: err = %v", err)
+	}
+	const chosen = "correct horse battery staple"
+	if err := svc.ChangePassword(ctx, dan, "", chosen, first.Token); err != nil {
+		t.Fatalf("ChangePassword: %v", err)
 	}
 	if _, err := svc.Authenticate(ctx, other.Token); !errors.Is(err, ErrNoSession) {
-		t.Error("rotating the password should end the other sessions")
+		t.Error("changing the password should end the other sessions")
 	}
 	if _, err := svc.Authenticate(ctx, first.Token); err != nil {
-		t.Error("rotating the password should keep the current session")
+		t.Error("changing the password should keep the current session")
 	}
 	if _, err := svc.Login(ctx, "dan@example.com", temp, "", ""); !errors.Is(err, ErrInvalidCredentials) {
 		t.Errorf("old temporary password still works: err = %v", err)
 	}
+	if _, err := svc.Login(ctx, "dan@example.com", chosen, "", ""); err != nil {
+		t.Errorf("the chosen password doesn't work: %v", err)
+	}
 
 	dan, _ = svc.Authenticate(ctx, first.Token)
-	if _, err := svc.RotatePassword(ctx, dan, "wrong", first.Token); !errors.Is(err, ErrWrongPassword) {
-		t.Errorf("rotate with a wrong password: err = %v", err)
+	if err := svc.ChangePassword(ctx, dan, "wrong", "another long passphrase", first.Token); !errors.Is(err, ErrWrongPassword) {
+		t.Errorf("change with a wrong current password: err = %v", err)
 	}
-	if _, err := svc.RotatePassword(ctx, dan, fresh, first.Token); err != nil {
-		t.Errorf("rotate with the right password: %v", err)
+	if err := svc.ChangePassword(ctx, dan, chosen, "another long passphrase", first.Token); err != nil {
+		t.Errorf("change with the right current password: %v", err)
 	}
 
 	reset, err := svc.ResetPassword(ctx, admin, id)
@@ -84,11 +93,24 @@ func TestLocalAccountLifecycle(t *testing.T) {
 		t.Errorf("expired temporary password: err = %v", err)
 	}
 
-	if err := svc.settings.SetAuth(ctx, settings.Auth{AllowedEmailDomains: []string{"other.org"}}, audit.Actor{Label: "test"}); err != nil {
+	if err := svc.settings.SetAuth(ctx, settings.Auth{RestrictEmailDomains: true, AllowedEmailDomains: []string{"other.org"}}, audit.Actor{Label: "test"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); !errors.Is(err, ErrDomainNotAllowed) {
 		t.Errorf("login after the domain was removed: err = %v", err)
+	}
+
+	if err := svc.settings.SetAuth(ctx, settings.Auth{AllowedEmailDomains: []string{"other.org"}}, audit.Actor{Label: "test"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Login(ctx, "alice@example.com", testPassword, "", ""); err != nil {
+		t.Errorf("login with the restriction off: %v", err)
+	}
+	if _, _, err := svc.CreateAccount(ctx, admin, NewAccount{Email: "erin@anywhere.net"}); err != nil {
+		t.Errorf("any domain with the restriction off: %v", err)
+	}
+	if _, _, err := svc.CreateAccount(ctx, admin, NewAccount{Email: "not an email"}); !errors.Is(err, ErrInvalidEmail) {
+		t.Errorf("invalid email with the restriction off: err = %v", err)
 	}
 }
 

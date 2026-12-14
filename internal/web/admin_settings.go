@@ -46,7 +46,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	page.Domains = strings.Join(page.Auth.AllowedEmailDomains, ", ")
+	page.Domains = strings.Join(page.Auth.AllowedEmailDomains, "\n")
 	s.render(w, r, http.StatusOK, "admin_settings", "Settings", page)
 }
 
@@ -59,6 +59,7 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	content := settings.Content{TTLDays: atoi("ttl_days"), DailyCap: atoi("daily_cap"), MinScore: atoi("min_score"),
 		MinGapMinutes: atoi("min_gap_minutes")}
 	authSettings := settings.Auth{
+		RestrictEmailDomains: r.PostFormValue("restrict_domains") != "",
 		AllowedEmailDomains:  settings.ParseDomains(r.PostFormValue("allowed_domains")),
 		SessionLifetimeHours: atoi("session_lifetime_hours"),
 		MaxFailedLogins:      atoi("max_failed_logins"),
@@ -74,6 +75,14 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var problems []string
+	for _, d := range authSettings.AllowedEmailDomains {
+		if !settings.ValidDomain(d) {
+			problems = append(problems, "Not a valid email domain: "+strconv.Quote(d)+".")
+		}
+	}
+	if authSettings.RestrictEmailDomains && len(authSettings.AllowedEmailDomains) == 0 {
+		problems = append(problems, "List at least one company email domain, or turn off \"Only company email addresses\".")
+	}
 	if len(branding.DisplayName) > 60 {
 		problems = append(problems, "The display name is limited to 60 characters.")
 	}

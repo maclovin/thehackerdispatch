@@ -45,9 +45,10 @@
 
     <fieldset class="op-panel op-col-lg-6 op-mt-1">
       <legend>Sign-in</legend>
-      <label class="op-mt-1">Company email domains
-        <input class="op-value op-mt-half" type="text" name="allowed_domains" value="{{.Domains}}">
-        <span class="op-hint op-mt-half">Comma-separated, e.g. example.com, example.org. Every account except the master needs one of them, for SSO and passwords alike.</span>
+      <label class="op-check op-mt-1"><input type="checkbox" name="restrict_domains"{{if .Auth.RestrictEmailDomains}} checked{{end}}> Only company email addresses</label>
+      <label class="op-mt-2">Company email domains
+        <textarea class="op-value op-mt-half" name="allowed_domains">{{.Domains}}</textarea>
+        <span class="op-hint op-mt-half">One per line, as many as you need, e.g. example.com. With the option on, every account except the master needs one of them, for SSO and passwords alike. With it off, any valid email address can have an account, and SSO only lets in accounts created in users.</span>
       </label>
       <div class="op-grid">
         <label class="op-col-4 op-mt-2">Session lifetime
@@ -56,7 +57,7 @@
         </label>
         <label class="op-col-4 op-mt-2">Failed attempts
           <input class="op-mt-half" type="number" name="max_failed_logins" min="1" max="100" value="{{.Auth.MaxFailedLogins}}">
-          <span class="op-hint op-mt-half">Before the wait.</span>
+          <span class="op-hint op-mt-half">For the same email from the same address, before the wait.</span>
         </label>
         <label class="op-col-4 op-mt-2">Wait
           <input class="op-mt-half" type="number" name="login_wait_minutes" min="1" max="1440" value="{{.Auth.LoginWaitMinutes}}">

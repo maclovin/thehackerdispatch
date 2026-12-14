@@ -10,7 +10,7 @@ Your internal hub for external news, advisories, and key publications.
 - **Fresh by design.** Every post, thread, and vote is deleted after a configurable time.
 - **Slack alerts** per section, with updates as thread replies.
 - **Any LLM provider:** Anthropic, OpenAI, or any OpenAI-compatible API (Gemini included), with fallbacks.
-- **Sign-in** with SSO through OpenID Connect (tested with Keycloak) or local accounts, both limited to company email domains.
+- **Sign-in** with SSO through OpenID Connect (tested with Keycloak) or local accounts, optionally limited to company email domains.
 - **White-label:** display name and colors, light and dark themes.
 - **Simple to run:** one Go binary and one PostgreSQL database. No queue, no cache, no extra services.
 
@@ -28,7 +28,7 @@ In another terminal, read the master password and sign in as `admin`:
 docker compose exec app /thehackerdispatch master-password
 ```
 
-Then follow [Getting started](docs/getting-started.md) to set the allowed email domains, add sources, and connect an LLM provider.
+Then follow [Getting started](docs/getting-started.md) to choose who can sign in, add sources, and connect an LLM provider.
 
 ## Deploy with Helm
 

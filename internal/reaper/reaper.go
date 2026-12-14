@@ -27,6 +27,7 @@ var rules = []struct {
 	{"pacing arrivals older than 4 weeks", "DELETE FROM pacing_arrivals WHERE arrived_at < now() - interval '28 days'"},
 	{"raw items older than 48h", "DELETE FROM raw_items WHERE fetched_at < now() - interval '48 hours'"},
 	{"expired sessions", "DELETE FROM sessions WHERE expires_at < now()"},
+	{"login attempts older than a day", "DELETE FROM login_attempts WHERE coalesce(locked_until, updated_at) < now() - interval '1 day'"},
 	{"model calls older than 30 days", "DELETE FROM llm_calls WHERE created_at < now() - interval '30 days'"},
 	{"audit entries older than 90 days", "DELETE FROM audit_log WHERE created_at < now() - interval '90 days'"},
 }

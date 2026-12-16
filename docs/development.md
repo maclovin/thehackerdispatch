@@ -64,7 +64,7 @@ make lint
 
 Without Docker or `make`, point `TEST_DATABASE_URL` at the database above and run `go test ./...`. Without it, the database tests are skipped.
 
-CI runs the same tests on every pull request, and checks the image build and the Helm chart.
+CI runs the same tests on every pull request, and checks the image build and the Helm chart. `govulncheck` checks the Go dependencies for known vulnerabilities on every pull request and on `main`.
 
 ## Code
 

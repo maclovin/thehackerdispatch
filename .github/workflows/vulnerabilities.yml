@@ -1,0 +1,22 @@
+name: Vulnerabilities
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      # Checks the Go modules and the standard library. Fails only on code the app calls.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

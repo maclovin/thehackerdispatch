@@ -73,7 +73,7 @@ func (s *Server) handleBoard(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sectionsCookie); err == nil {
 		selected = knownSections(all, strings.Split(c.Value, "."))
 	}
-	stories, pages, err := s.liveStories(ctx, r, selected)
+	stories, pages, err := s.liveStories(ctx, r, boardLimit, selected)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

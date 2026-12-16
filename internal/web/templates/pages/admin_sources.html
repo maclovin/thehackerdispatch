@@ -2,7 +2,7 @@
 {{template "admin_nav" .}}
 {{with .Content -}}
 <section class="op-panel op-mt-1">
-  <h1 class="op-panel__header op-lighten op-darken">Sources{{with .Sources}}<span class="op-panel__tag">{{len .}} feeds</span>{{end}}</h1>
+  <h1 class="op-panel__header op-lighten op-darken">Sources{{with .Pager.Total}}<span class="op-panel__tag">{{.}} feed{{if ne . 1}}s{{end}}</span>{{end}}</h1>
   <div class="op-cluster op-mt-1">
     <a class="op-btn" href="/admin/sources/new">Add source</a>
     <a class="op-btn" href="/admin/sources/import">Import OPML</a>
@@ -17,6 +17,7 @@
         <tr><th>Name</th><th>Section</th><th>Last fetch</th><th>Status</th><th class="num">Items (48h)</th><th></th></tr>
       </thead>
       <tbody>
+        {{$page := .Pager.Page}}
         {{range .Sources -}}
         <tr{{if not .Enabled}} class="is-disabled"{{end}}>
           <td><a href="/admin/sources/{{.ID}}">{{.Name}}</a><div class="op-hint">{{.URL}}</div></td>
@@ -25,7 +26,7 @@
           <td>{{if not .Enabled}}disabled{{with .LastStatus}}: {{end}}{{end}}{{.LastStatus}}</td>
           <td class="num">{{.ItemsLast48h}}</td>
           <td class="actions">
-            <form class="op-inline" method="post" action="/admin/sources/{{.ID}}/enabled">
+            <form class="op-inline" method="post" action="/admin/sources/{{.ID}}/enabled{{if gt $page 1}}?page={{$page}}{{end}}">
               <input type="hidden" name="enabled" value="{{not .Enabled}}">
               <button type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button>
             </form>
@@ -35,6 +36,7 @@
       </tbody>
     </table>
   </div>
+  {{template "pager" .Pager}}
   {{- end}}
 </section>
 {{- end}}

@@ -31,15 +31,26 @@ func (s *Server) addAdminRoutes(mux *http.ServeMux) {
 
 type sourcesPage struct {
 	Sources []sources.Source
+	Pager   pager
 }
 
 func (s *Server) handleSources(w http.ResponseWriter, r *http.Request) {
-	list, err := s.Sources.List(r.Context())
+	total, err := s.Sources.Count(r.Context())
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "admin_sources", "Sources", sourcesPage{Sources: list})
+	pages := newPager(r, sourcesLimit, total, false)
+	list, err := s.Sources.List(r.Context(), pages.Size, pages.Skip())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if len(list) == 0 && pages.Page > 1 {
+		s.renderError(w, r, http.StatusNotFound, "This page doesn't exist.")
+		return
+	}
+	s.render(w, r, http.StatusOK, "admin_sources", "Sources", sourcesPage{Sources: list, Pager: pages})
 }
 
 type sourceForm struct {
@@ -123,7 +134,11 @@ func (s *Server) handleSourceEnabled(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/admin/sources", http.StatusSeeOther)
+	back := "/admin/sources"
+	if n := pageNumber(r); n > 1 {
+		back += "?page=" + strconv.Itoa(n)
+	}
+	http.Redirect(w, r, back, http.StatusSeeOther)
 }
 
 func (s *Server) handleSourceDelete(w http.ResponseWriter, r *http.Request) {

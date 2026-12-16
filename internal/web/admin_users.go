@@ -25,6 +25,7 @@ func (s *Server) addAdminUserRoutes(mux *http.ServeMux) {
 
 type usersPage struct {
 	Accounts []auth.Account
+	Pager    pager
 	Errors   []string
 	Form     auth.NewAccount
 	SSO      bool
@@ -35,12 +36,22 @@ func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderUsers(w http.ResponseWriter, r *http.Request, status int, problems []string, form auth.NewAccount) {
-	accounts, err := s.Auth.Accounts(r.Context())
+	total, err := s.Auth.CountAccounts(r.Context())
 	if err != nil {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, status, "admin_users", "Users", usersPage{Accounts: accounts, Errors: problems, Form: form, SSO: s.SSO != nil})
+	pages := newPager(r, usersLimit, total, false)
+	list, err := s.Auth.Accounts(r.Context(), pages.Size, pages.Skip())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	if len(list) == 0 && pages.Page > 1 {
+		s.renderError(w, r, http.StatusNotFound, "This page doesn't exist.")
+		return
+	}
+	s.render(w, r, status, "admin_users", "Users", usersPage{Accounts: list, Pager: pages, Errors: problems, Form: form, SSO: s.SSO != nil})
 }
 
 func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {

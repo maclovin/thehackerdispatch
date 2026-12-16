@@ -8,19 +8,43 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const boardLimit = 100
+// Page sizes follow each list's row height.
+const (
+	boardLimit     = 100
+	storiesLimit   = 50 // admin rows also carry a button
+	usersLimit     = 20 // the add form sits below the table
+	sourcesLimit   = 50
+	decisionsLimit = 25 // reasons run up to 300 characters
+)
 
+// pager is one page of a list. Dated lists link to newer and older pages.
 type pager struct {
 	Page  int
+	Size  int
 	Total int
-	Newer string
-	Older string
+	Dated bool
+	Prev  string
+	Next  string
 }
 
-// Offset is the rank of the page's first story, starting at 1.
-func (p pager) Offset() int { return (p.Page-1)*boardLimit + 1 }
+func newPager(r *http.Request, size, total int, dated bool) pager {
+	p := pager{Page: pageNumber(r), Size: size, Total: total, Dated: dated}
+	if p.Page > 1 {
+		p.Prev = pageURL(r, p.Page-1)
+	}
+	if p.Page*size < total {
+		p.Next = pageURL(r, p.Page+1)
+	}
+	return p
+}
 
-func (p pager) Pages() int { return max(1, (p.Total+boardLimit-1)/boardLimit) }
+// Skip is the number of rows before the page.
+func (p pager) Skip() int { return (p.Page - 1) * p.Size }
+
+// Offset is the rank of the page's first row, starting at 1.
+func (p pager) Offset() int { return p.Skip() + 1 }
+
+func (p pager) Pages() int { return max(1, (p.Total+p.Size-1)/p.Size) }
 
 func pageNumber(r *http.Request) int {
 	n, err := strconv.Atoi(r.URL.Query().Get("page"))
@@ -43,15 +67,16 @@ func pageURL(r *http.Request, n int) string {
 }
 
 // liveStories lists one page of the board, newest first. No sections means all of them.
-func (s *Server) liveStories(ctx context.Context, r *http.Request, sections []string) ([]boardStory, pager, error) {
+func (s *Server) liveStories(ctx context.Context, r *http.Request, size int, sections []string) ([]boardStory, pager, error) {
 	if sections == nil {
 		sections = []string{}
 	}
-	p := pager{Page: pageNumber(r)}
+	var total int
 	err := s.Pool.QueryRow(ctx, `
 		SELECT count(*) FROM stories s JOIN sections sec ON sec.id = s.section_id
 		WHERE s.status = 'published' AND (s.expires_at IS NULL OR s.expires_at > now())
-		  AND (cardinality($1::text[]) = 0 OR sec.slug = ANY($1))`, sections).Scan(&p.Total)
+		  AND (cardinality($1::text[]) = 0 OR sec.slug = ANY($1))`, sections).Scan(&total)
+	p := newPager(r, size, total, true)
 	if err != nil {
 		return nil, p, err
 	}
@@ -66,19 +91,10 @@ func (s *Server) liveStories(ctx context.Context, r *http.Request, sections []st
 		WHERE s.status = 'published' AND (s.expires_at IS NULL OR s.expires_at > now())
 		  AND (cardinality($3::text[]) = 0 OR sec.slug = ANY($3))
 		ORDER BY s.published_at DESC, s.id DESC
-		LIMIT $1 OFFSET $2`, boardLimit, (p.Page-1)*boardLimit, sections)
+		LIMIT $1 OFFSET $2`, p.Size, p.Skip(), sections)
 	if err != nil {
 		return nil, p, err
 	}
 	stories, err := pgx.CollectRows(rows, pgx.RowToStructByPos[boardStory])
-	if err != nil {
-		return nil, p, err
-	}
-	if p.Page > 1 {
-		p.Newer = pageURL(r, p.Page-1)
-	}
-	if p.Page*boardLimit < p.Total {
-		p.Older = pageURL(r, p.Page+1)
-	}
-	return stories, p, nil
+	return stories, p, err
 }

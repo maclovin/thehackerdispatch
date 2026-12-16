@@ -4,7 +4,7 @@
 {{with .Errors}}<ul class="op-notice op-notice--warn op-mt-1" role="alert">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <div class="op-rack">
   <section class="op-panel op-mt-1">
-    <h1 class="op-panel__header op-lighten op-darken">Users<span class="op-panel__tag">{{len .Accounts}} accounts</span></h1>
+    <h1 class="op-panel__header op-lighten op-darken">Users<span class="op-panel__tag">{{.Pager.Total}} account{{if ne .Pager.Total 1}}s{{end}}</span></h1>
     <div class="op-scroll op-mt-1">
       <table class="op-table">
         <thead><tr><th>Nickname</th><th>Person</th><th>Sign-in</th><th>Role</th><th>Last sign-in</th><th class="num">Sessions</th><th>Status</th></tr></thead>
@@ -23,6 +23,7 @@
         </tbody>
       </table>
     </div>
+    {{template "pager" .Pager}}
   </section>
 
   <form class="op-panel op-col-lg-8 op-mt-1" method="post" action="/admin/users">

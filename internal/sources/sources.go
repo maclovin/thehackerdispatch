@@ -91,10 +91,16 @@ const sourceColumns = `
 	s.last_fetch_at, s.last_status, s.consecutive_failures,
 	(SELECT count(*) FROM raw_items r WHERE r.source_id = s.id)`
 
-func (s *Store) List(ctx context.Context) ([]Source, error) {
+func (s *Store) Count(ctx context.Context) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, "SELECT count(*) FROM sources").Scan(&n)
+	return n, err
+}
+
+func (s *Store) List(ctx context.Context, limit, offset int) ([]Source, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+sourceColumns+`
 		FROM sources s JOIN sections sec ON sec.id = s.section_id
-		ORDER BY sec.sort, lower(s.name)`)
+		ORDER BY sec.sort, lower(s.name), s.id LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("list sources: %w", err)
 	}

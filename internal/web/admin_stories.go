@@ -23,7 +23,7 @@ type storiesPage struct {
 }
 
 func (s *Server) handleStories(w http.ResponseWriter, r *http.Request) {
-	list, pages, err := s.liveStories(r.Context(), r, nil)
+	list, pages, err := s.liveStories(r.Context(), r, storiesLimit, nil)
 	if err != nil {
 		s.serverError(w, r, err)
 		return

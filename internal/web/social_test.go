@@ -54,7 +54,7 @@ func TestCommentsAndVotes(t *testing.T) {
 	if !strings.Contains(body, "<strong>world</strong>") || strings.Contains(body, "<script>x") {
 		t.Errorf("comment not rendered safely:\n%s", body)
 	}
-	if !strings.Contains(body, "Discussion (1)") || !strings.Contains(body, `aria-label="upvote"`) {
+	if !strings.Contains(body, `<span class="op-panel__tag">1 comment</span>`) || !strings.Contains(body, `aria-label="upvote"`) {
 		t.Error("bob should see the comment count and vote arrows")
 	}
 	if strings.Contains(do(t, h, request{path: story, cookie: alice}).Body.String(), `aria-label="upvote"`) {

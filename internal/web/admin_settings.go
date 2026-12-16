@@ -138,15 +138,22 @@ type decisionRow struct {
 }
 
 type decisionsPage struct {
-	Rows []decisionRow
+	Rows  []decisionRow
+	Pager pager
 }
 
 func (s *Server) handleDecisions(w http.ResponseWriter, r *http.Request) {
+	var total int
+	if err := s.Pool.QueryRow(r.Context(), "SELECT count(*) FROM raw_items").Scan(&total); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	pages := newPager(r, decisionsLimit, total, true)
 	rows, err := s.Pool.Query(r.Context(), `
 		SELECT r.fetched_at, src.name, r.title, r.url, r.status, coalesce(r.decision, ''), r.reason, r.story_id
 		FROM raw_items r JOIN sources src ON src.id = r.source_id
 		ORDER BY r.fetched_at DESC, r.id DESC
-		LIMIT 300`)
+		LIMIT $1 OFFSET $2`, pages.Size, pages.Skip())
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -156,5 +163,9 @@ func (s *Server) handleDecisions(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "admin_decisions", "Decisions", decisionsPage{Rows: list})
+	if len(list) == 0 && pages.Page > 1 {
+		s.renderError(w, r, http.StatusNotFound, "This page doesn't exist.")
+		return
+	}
+	s.render(w, r, http.StatusOK, "admin_decisions", "Decisions", decisionsPage{Rows: list, Pager: pages})
 }

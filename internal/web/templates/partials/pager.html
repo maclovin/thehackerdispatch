@@ -1,9 +1,9 @@
 {{define "pager" -}}
-{{if or .Newer .Older -}}
+{{if or .Prev .Next -}}
 <nav class="op-cluster op-mt-1" aria-label="Pages">
-  {{with .Newer}}<a class="op-btn" href="{{.}}" rel="prev">Newer</a>{{end}}
+  {{with .Prev}}<a class="op-btn" href="{{.}}" rel="prev">{{if $.Dated}}Newer{{else}}Previous{{end}}</a>{{end}}
   <span class="op-hint">Page {{.Page}} of {{.Pages}}</span>
-  {{with .Older}}<a class="op-btn op-push" href="{{.}}" rel="next">Older</a>{{end}}
+  {{with .Next}}<a class="op-btn op-push" href="{{.}}" rel="next">{{if $.Dated}}Older{{else}}Next{{end}}</a>{{end}}
 </nav>
 {{- end}}
 {{- end}}

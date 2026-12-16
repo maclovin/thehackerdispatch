@@ -63,8 +63,15 @@ const accountColumns = `u.id, coalesce(u.email, ''), coalesce(u.nickname, ''), u
 	u.is_master, u.banned_at IS NOT NULL, u.must_rotate, u.can_post, u.last_sign_in_at, u.created_at,
 	(SELECT count(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > now())`
 
-func (s *Service) Accounts(ctx context.Context) ([]Account, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+accountColumns+` FROM users u ORDER BY u.is_master DESC, lower(coalesce(u.nickname, u.email))`)
+func (s *Service) CountAccounts(ctx context.Context) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, "SELECT count(*) FROM users").Scan(&n)
+	return n, err
+}
+
+func (s *Service) Accounts(ctx context.Context, limit, offset int) ([]Account, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+accountColumns+` FROM users u
+		ORDER BY u.is_master DESC, lower(coalesce(u.nickname, u.email)), u.id LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("list accounts: %w", err)
 	}
